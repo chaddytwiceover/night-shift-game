@@ -449,7 +449,7 @@ export function CentralOfficeWing({
         label="Actuarial Payroll Audit Folder (Bay C)"
         actionText="Inspect Payroll Audit Memo"
         variant="audit"
-        position={[9.02, 0.765, 16.58]}
+        position={[10.03, 0.765, 16.56]}
         rotation={[0, Math.PI + 0.14, 0]}
         isCollected={payrollAuditCollected}
         onRead={() => openMemo(PAYROLL_AUDIT_MEMO)}

@@ -112,7 +112,7 @@ export function PatrolCheckpointScanner({
         scale={[0.26, 0.34, 0.14]}
         geometry={SHARED_BOX}
         material={SHARED_HIT_PROXY_MAT}
-        userData={interactable}
+        userData={{ interactable }}
       />
     </group>
   );
@@ -239,7 +239,7 @@ export function AuxBreakerPanelProp({
         scale={[0.72, 0.96, 0.22]}
         geometry={SHARED_BOX}
         material={SHARED_HIT_PROXY_MAT}
-        userData={interactable}
+        userData={{ interactable }}
       />
     </group>
   );
@@ -366,7 +366,7 @@ export function CryoChillerMasterValve({
         scale={[0.52, 0.64, 0.34]}
         geometry={SHARED_BOX}
         material={SHARED_HIT_PROXY_MAT}
-        userData={interactable}
+        userData={{ interactable }}
       />
     </group>
   );
@@ -471,7 +471,7 @@ export function StoryDocumentProp({
         scale={[0.42, 0.16, 0.48]}
         geometry={SHARED_BOX}
         material={SHARED_HIT_PROXY_MAT}
-        userData={interactable}
+        userData={{ interactable }}
       />
     </group>
   );
@@ -571,7 +571,7 @@ export function ReceptionUplinkTerminal({
         scale={[0.46, 0.28, 0.42]}
         geometry={SHARED_BOX}
         material={SHARED_HIT_PROXY_MAT}
-        userData={interactable}
+        userData={{ interactable }}
       />
     </group>
   );
