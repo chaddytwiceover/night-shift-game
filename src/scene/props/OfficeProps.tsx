@@ -22,6 +22,7 @@ import {
   SHARED_SPHERE_12,
 } from '../../three/sharedPropAssets';
 import { hallwayAnomalySignal } from '../anomalies/anomalySignal';
+import { sampleElectricalFlicker } from '../anomalies/electricalFlicker';
 import type { InteractableUserData } from '../FirstPersonController';
 import { OfficeModel } from './OfficeModels';
 
@@ -583,6 +584,7 @@ interface DynamicTrofferDriverProps {
   isOn: boolean;
   flicker: boolean;
   corridorCircuit: boolean;
+  encounterCircuit: boolean;
   intensity: number;
 }
 
@@ -592,10 +594,12 @@ function DynamicTrofferDriver({
   isOn,
   flicker,
   corridorCircuit,
+  encounterCircuit,
   intensity,
 }: DynamicTrofferDriverProps) {
   useFrame((state) => {
-    const override = corridorCircuit ? hallwayAnomalySignal.entityFlickerLightOverride : -1;
+    const override =
+      corridorCircuit || encounterCircuit ? hallwayAnomalySignal.entityFlickerLightOverride : -1;
 
     if (override >= 0) {
       // Involuntary ballast arc even if wall switch is OFF during intense strobe flash frames
@@ -625,13 +629,9 @@ function DynamicTrofferDriver({
     let mult = 1;
     if (flicker) {
       const t = state.clock.elapsedTime;
-      const wave = Math.sin(t * 23.0) * Math.sin(t * 7.3) + Math.sin(t * 47.0) * 0.45;
-      // Periodic subtle early-2000s failing ballast dip
-      const cycle = Math.sin(t * 0.65);
-      if (cycle > 0.72 && wave > 0.35) {
-        mult = 0.22;
-      } else if (cycle > 0.65) {
-        mult = 0.74 + Math.sin(t * 58) * 0.12;
+      // Periodic failing-ballast spell, stepping on the shared flash-safe clock
+      if (Math.sin(t * 0.65) > 0.65) {
+        mult = 0.3 + 0.7 * Math.min(1, sampleElectricalFlicker(t, 1.6, true));
       }
     }
 
@@ -657,6 +657,8 @@ interface FluorescentProps {
   isOn: boolean;
   flicker?: boolean;
   corridorCircuit?: boolean;
+  /** Follows only the one-time corridor encounter, not East Corridor brownouts */
+  encounterCircuit?: boolean;
   intensity?: number;
   distance?: number;
   color?: string;
@@ -672,6 +674,7 @@ export function FluorescentTroffer({
   isOn,
   flicker = false,
   corridorCircuit = false,
+  encounterCircuit = false,
   intensity = 3.2,
   distance = 9.5,
   color = '#d9e7ee',
@@ -693,13 +696,14 @@ export function FluorescentTroffer({
 
   return (
     <group position={position} rotation={rotation}>
-      {((isOn && flicker) || corridorCircuit) && (
+      {((isOn && flicker) || corridorCircuit || encounterCircuit) && (
         <DynamicTrofferDriver
           lightRef={lightRef}
           diffuserMatRef={diffuserMatRef}
           isOn={isOn}
           flicker={flicker}
           corridorCircuit={corridorCircuit}
+          encounterCircuit={encounterCircuit}
           intensity={intensity}
         />
       )}
@@ -863,9 +867,8 @@ function ExitSpillDriver({ spillRef }: { spillRef: React.RefObject<THREE.PointLi
   useFrame((state) => {
     if (!spillRef.current) return;
     const t = state.clock.elapsedTime;
-    const surge = hallwayAnomalySignal.brownoutActive;
-    const flutter = surge
-      ? 0.55 + 0.65 * Math.abs(Math.sin(t * 27.5))
+    const flutter = hallwayAnomalySignal.brownoutActive
+      ? 0.55 + 0.45 * sampleElectricalFlicker(t, 6.3, true)
       : 0.94 + 0.06 * Math.sin(t * 3.1);
     spillRef.current.intensity = 1.15 * flutter;
   });

@@ -22,6 +22,8 @@ export interface PlayerSettings {
   masterVolume: number; // 0 .. 1
   headBobIntensity: number; // 0 .. 1
   filmGrain: boolean;
+  /** Replaces light flicker and strobing with slow dimming */
+  reduceFlashing: boolean;
   invertY: boolean;
   showPerfHud: boolean;
   touchControls: boolean;
@@ -95,6 +97,8 @@ export interface StoryProgressState {
   kellermanAlertUnread: boolean;
   kellermanAlertNote: string | null;
   endingReached: StoryEndingId | null;
+  /** The one-time corridor encounter has already played this shift */
+  corridorEncounterSeen: boolean;
   timeline: StoryTimelineEntry[];
 }
 

@@ -13,33 +13,12 @@ import {
   noopRaycast,
 } from '../../three/sharedPropAssets';
 import { hallwayAnomalySignal, resetHallwayAnomalySignal } from './anomalySignal';
+import { isReduceFlashing, sampleAlarmPulse, sampleElectricalFlicker } from './electricalFlicker';
+import { tryStartScare } from './scareDirector';
 
 const FLOOD_LAMP_HOUSING_GEO = new THREE.CylinderGeometry(0.046, 0.034, 0.075, 14);
 const BEACON_COLLAR_GEO = new THREE.CylinderGeometry(0.048, 0.054, 0.026, 16);
 const BEACON_DOME_GEO = new THREE.CapsuleGeometry(0.036, 0.038, 8, 14);
-
-/**
- * Deterministic layered electrical-fault flicker curve.
- * Produces organic ballast stuttering and dying-battery dips instead of predictable sine waves.
- */
-function sampleElectricalFlicker(t: number, seed: number, severe: boolean): number {
-  const s = t + seed * 11.73;
-  const fast = Math.sin(s * 31.4) * Math.sin(s * 17.9);
-  const stutter = Math.sin(s * 67.2) * 0.5 + Math.cos(s * 43.8) * 0.5;
-  const macro = Math.sin(s * 2.7) * Math.cos(s * 1.15);
-
-  if (severe) {
-    if (stutter > 0.62 && fast > 0.15) return 0.04;
-    if (macro < -0.45 && fast < -0.1) return 0.14;
-    if (stutter < -0.55) return 1.28; // brief voltage spike arc
-    return 0.58 + 0.36 * Math.abs(fast);
-  }
-
-  // Subtle standby battery instability
-  if (macro > 0.82 && stutter > 0.55) return 0.18;
-  if (macro > 0.72 && fast > 0.4) return 0.48;
-  return 0.86 + 0.12 * Math.sin(s * 9.2);
-}
 
 interface EmergencyFloodUnitProps {
   materials: MaterialLibrary;
@@ -247,12 +226,9 @@ export function BulkheadEmergencyBeacon({
   useFrame((state) => {
     const t = state.clock.elapsedTime;
     const base = hallwayAnomalySignal.beaconOutput;
-    const severe = hallwayAnomalySignal.brownoutActive;
-
-    // Erratic double-pulse alarm cadence during surges; slow uneasy dying pulse otherwise
-    const pulse = severe
-      ? Math.pow(Math.max(0, Math.sin(t * 9.5)), 4) * 1.15 +
-        (sampleElectricalFlicker(t, 7.2, true) > 0.7 ? 0.35 : 0.04)
+    // Alarm pulse during surges; slow uneasy dying pulse otherwise
+    const pulse = hallwayAnomalySignal.brownoutActive
+      ? sampleAlarmPulse(t)
       : 0.25 + 0.55 * Math.pow(0.5 + 0.5 * Math.sin(t * 2.1), 5) * sampleElectricalFlicker(t, 5.1, false);
 
     const out = base * pulse;
@@ -340,7 +316,6 @@ export function HallwayEmergencySystem({
     brownoutActive: false,
     brownoutTimer: 0,
     brownoutDuration: 0,
-    nextBrownoutAt: 11,
     hasTriggeredCorridorEntrySurge: false,
     hasTriggeredDuctSurge: false,
     lastClickAt: -10,
@@ -397,11 +372,11 @@ export function HallwayEmergencySystem({
     const camX = state.camera.position.x;
     const camZ = state.camera.position.z;
 
-    // 1. Contextual triggers: entering East Corridor or passing under the HVAC duct
-    if (!st.brownoutActive) {
+    // 1. Brownouts only start in the East Wing and only when the shared scare pacing allows one
+    const act = useGameStore.getState().world.story.act;
+    if (!st.brownoutActive && camX > 1.8 && camZ < 5.5 && tryStartScare('brownout', act)) {
       if (!st.hasTriggeredCorridorEntrySurge && camX > 5.4 && camZ < 1.1) {
         st.hasTriggeredCorridorEntrySurge = true;
-        st.nextBrownoutAt = t + 20 + Math.random() * 10;
         startBrownout(
           t,
           4.8 + Math.random() * 2.0,
@@ -409,14 +384,12 @@ export function HallwayEmergencySystem({
         );
       } else if (!st.hasTriggeredDuctSurge && camX > 11.4) {
         st.hasTriggeredDuctSurge = true;
-        st.nextBrownoutAt = t + 18 + Math.random() * 12;
         startBrownout(
           t,
           5.2 + Math.random() * 2.2,
           'Power surge beyond the HVAC duct set off the East Turn emergency lights and bulkhead strobe',
         );
-      } else if (t >= st.nextBrownoutAt && camX > 1.8) {
-        st.nextBrownoutAt = t + 18 + Math.random() * 15;
+      } else {
         startBrownout(
           t,
           4.4 + Math.random() * 2.8,
@@ -451,7 +424,7 @@ export function HallwayEmergencySystem({
       hallwayAnomalySignal.corridorPowerFactor = THREE.MathUtils.damp(
         hallwayAnomalySignal.corridorPowerFactor,
         targetPower,
-        18,
+        isReduceFlashing() ? 1.6 : 18,
         delta,
       );
       hallwayAnomalySignal.emergencyOutput = THREE.MathUtils.damp(

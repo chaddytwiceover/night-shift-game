@@ -43,6 +43,8 @@ import type {
   ZoneId,
 } from '../types/game';
 import { detectWebGLCapabilities } from '../utils/webgl';
+import { getKellermanFallbackLine, getPaFallbackLine } from '../story/radioFallback';
+import { RESUME_QUIET_SECONDS, resetScareDirector } from '../scene/anomalies/scareDirector';
 
 export {
   ALL_STORY_MEMOS,
@@ -77,6 +79,9 @@ export const DEFAULT_SETTINGS: PlayerSettings = {
   masterVolume: 0.72,
   headBobIntensity: 0.8,
   filmGrain: true,
+  reduceFlashing:
+    typeof window !== 'undefined' &&
+    Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches),
   invertY: false,
   showPerfHud: false,
   touchControls: isTouchCapableDevice(),
@@ -191,7 +196,7 @@ interface GameStore {
   setPointerLocked: (locked: boolean) => void;
   startNewShift: () => void;
   resumeSavedShift: () => Promise<void>;
-  saveCurrentShift: () => Promise<void>;
+  saveCurrentShift: (options?: { auto?: boolean }) => Promise<void>;
   resetPlayerPosition: () => void;
   updateSettings: (patch: Partial<PlayerSettings>) => void;
   toggleFlashlight: () => void;
@@ -221,6 +226,7 @@ interface GameStore {
   setActivePrompt: (prompt: InteractablePrompt | null) => void;
   setStatusBanner: (message: string | null) => void;
   recordAnomalyObservation: (note: string) => void;
+  markCorridorEncounterSeen: () => void;
   updatePlayerTelemetry: (
     position: [number, number, number],
     yaw: number,
@@ -239,6 +245,8 @@ interface GameStore {
 
 let statusBannerTimer: number | null = null;
 let settingsSaveTimer: number | null = null;
+let autosaveFailureShown = false;
+const LIVE_VOICE_TIMEOUT_MS = 15000;
 let subtitleClearTimer: number | null = null;
 let voicemailTimers: number[] = [];
 
@@ -372,6 +380,83 @@ interface StreamVoiceEvent {
   error?: string;
 }
 
+/** Gives up when the server does not answer, so the radio never stays stuck on "dialing". */
+async function fetchLiveVoice(url: string, init: RequestInit): Promise<Response> {
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(), LIVE_VOICE_TIMEOUT_MS);
+  try {
+    return await fetch(url, { ...init, signal: controller.signal });
+  } finally {
+    window.clearTimeout(timer);
+  }
+}
+
+/** Reads the next chunk, failing if the server goes silent partway through a reply. */
+async function readWithTimeout(
+  reader: ReadableStreamDefaultReader<Uint8Array<ArrayBuffer>>,
+): Promise<ReadableStreamReadResult<Uint8Array<ArrayBuffer>>> {
+  let timer = 0;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = window.setTimeout(() => {
+      reject(new Error('Voice stream stalled.'));
+      void reader.cancel().catch(() => {});
+    }, LIVE_VOICE_TIMEOUT_MS);
+  });
+  try {
+    return await Promise.race([reader.read(), timeout]);
+  } finally {
+    window.clearTimeout(timer);
+  }
+}
+
+/** Treats a stream that closed without any dialogue as a failed transmission. */
+function requireVoiceEntry(entryId: string): void {
+  if (!useGameStore.getState().radioLog.some((e) => e.id === entryId)) {
+    throw new Error('Voice stream ended without a transmission.');
+  }
+}
+
+interface RadioFallbackOptions {
+  entryId: string;
+  role: 'supervisor' | 'pa';
+  speaker: string;
+  callsign: string;
+  channelNote: string;
+  getText: (recentTexts: string[]) => string;
+}
+
+/** Plays static and a pre-written line. Keeps the live line if only its audio was lost. */
+async function playFallback(options: RadioFallbackOptions): Promise<void> {
+  const { getState: get, setState: set } = useGameStore;
+  audioEngine.playRadioStatic(1.6);
+  set({ radioPlaying: false, radioError: null });
+
+  if (!get().radioLog.some((e) => e.id === options.entryId)) {
+    await new Promise((resolve) => window.setTimeout(resolve, 1100));
+    const text = options.getText(get().radioLog.map((e) => e.text));
+    if (subtitleClearTimer) window.clearTimeout(subtitleClearTimer);
+    set((s) => ({
+      radioLoading: false,
+      radioLog: [
+        ...s.radioLog,
+        {
+          id: options.entryId,
+          role: options.role,
+          speaker: options.speaker,
+          text,
+          timestamp: formatShiftClock(s.shiftMinutes),
+          channelNote: options.channelNote,
+          audioBase64: null,
+        },
+      ].slice(-12),
+      activeSubtitle: { speaker: options.speaker, callsign: options.callsign, text },
+    }));
+  }
+  subtitleClearTimer = window.setTimeout(() => {
+    set({ radioLoading: false, activeSubtitle: null });
+  }, 6500);
+}
+
 async function consumeVoiceNdjsonStream(
   response: Response,
   handlers: {
@@ -415,7 +500,7 @@ async function consumeVoiceNdjsonStream(
   };
 
   while (true) {
-    const { value, done } = await reader.read();
+    const { value, done } = await readWithTimeout(reader);
     if (done) break;
     buffer += decoder.decode(value, { stream: true });
     let newlineIdx = buffer.indexOf('\n');
@@ -525,6 +610,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
     const { settings } = get();
     clearVoicemailTimers();
     resetHallwayAnomalySignal();
+    resetScareDirector();
     audioEngine.unlockAndStart(settings.masterVolume);
     audioEngine.setAmbientActive(true, true);
 
@@ -603,6 +689,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
           : cloneDefaultStory().timeline,
     };
     hallwayAnomalySignal.chillerShutdown = restoredStory.chillerShutdown;
+    resetScareDirector(RESUME_QUIET_SECONDS);
 
     set({
       mode: 'playing',
@@ -639,7 +726,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
     get().setStatusBanner('Shift state restored from local storage');
   },
 
-  saveCurrentShift: async () => {
+  saveCurrentShift: async ({ auto = false } = {}) => {
     const { player, world } = get();
     const snapshot: SaveSnapshot = {
       schemaVersion: 2,
@@ -669,8 +756,10 @@ export const useGameStore = create<GameStore>((set, get) => ({
     const ok = await storageService.saveShift(snapshot);
     if (ok) {
       set({ hasSavedShift: true, lastSavedAt: snapshot.savedAt });
-      get().setStatusBanner('Shift progress saved to IndexedDB');
-    } else {
+      // Autosaves stay quiet: the HUD shows its own small marker and keeps story banners visible
+      if (!auto) get().setStatusBanner('Shift progress saved');
+    } else if (!auto || !autosaveFailureShown) {
+      if (auto) autosaveFailureShown = true;
       get().setStatusBanner('Local storage unavailable in this browser context');
     }
   },
@@ -1348,7 +1437,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
     let voiceSession = null as ProgressiveVoiceStreamSession | null;
 
     try {
-      const response = await fetch('/api/radio/transmit', {
+      const response = await fetchLiveVoice('/api/radio/transmit', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -1421,28 +1510,34 @@ export const useGameStore = create<GameStore>((set, get) => ({
           voiceSession.pushPcmChunk(pcmBase64);
         },
         onDone: (audioWarning) => {
+          if (audioWarning) console.warn('[Radio] Voice unavailable:', audioWarning);
           const wavBase64 = voiceSession ? voiceSession.finalize() : null;
           set((s) => ({
             radioLoading: false,
-            radioError: audioWarning ? `Voice audio note: ${audioWarning}` : null,
+            radioError: null,
             radioLog: wavBase64
               ? s.radioLog.map((e) => (e.id === entryId ? { ...e, audioBase64: wavBase64 } : e))
               : s.radioLog,
           }));
           if (!voiceSession) {
+            audioEngine.playRadioStatic(1.4);
             subtitleClearTimer = window.setTimeout(() => {
               set({ activeSubtitle: null });
             }, 6500);
           }
         },
       });
+      requireVoiceEntry(entryId);
     } catch (err) {
       voiceSession?.cancel();
-      const msg = err instanceof Error ? err.message : 'Unable to reach Night Dispatch.';
-      set({
-        radioLoading: false,
-        radioPlaying: false,
-        radioError: msg,
+      console.warn('[Radio] Live dispatch unavailable, using a stock line:', err);
+      await playFallback({
+        entryId,
+        role: 'supervisor',
+        speaker: 'H. Kellerman',
+        callsign: get().world.story.act === 3 ? 'CONTAINMENT · CH-04' : 'DISPATCH · CH-04',
+        channelNote: 'Weak Signal',
+        getText: (recent) => getKellermanFallbackLine(trimmed, get().world.story, recent),
       });
     }
   },
@@ -1461,7 +1556,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
     let voiceSession = null as ProgressiveVoiceStreamSession | null;
 
     try {
-      const response = await fetch('/api/pa/announce', {
+      const response = await fetchLiveVoice('/api/pa/announce', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -1515,30 +1610,35 @@ export const useGameStore = create<GameStore>((set, get) => ({
           voiceSession.pushPcmChunk(pcmBase64);
         },
         onDone: (audioWarning) => {
+          if (audioWarning) console.warn('[Radio] Voice unavailable:', audioWarning);
           const wavBase64 = voiceSession ? voiceSession.finalize() : null;
           set((s) => ({
             radioLoading: false,
-            radioError: audioWarning ? `PA audio note: ${audioWarning}` : null,
+            radioError: null,
             radioLog: wavBase64
               ? s.radioLog.map((e) => (e.id === entryId ? { ...e, audioBase64: wavBase64 } : e))
               : s.radioLog,
           }));
           if (!voiceSession) {
+            audioEngine.playRadioStatic(1.4);
             subtitleClearTimer = window.setTimeout(() => {
               set({ activeSubtitle: null });
             }, 6500);
           }
         },
       });
+      requireVoiceEntry(entryId);
     } catch (err) {
       voiceSession?.cancel();
-      const msg = err instanceof Error ? err.message : 'Unable to reach Building PA.';
-      set({
-        radioLoading: false,
-        radioPlaying: false,
-        radioError: msg,
+      console.warn('[PA] Live announcement unavailable, using a stock line:', err);
+      await playFallback({
+        entryId,
+        role: 'pa',
+        speaker: 'Meridian Building PA',
+        callsign: 'INTERCOM · FLOOR 14',
+        channelNote: 'Automated PA Test',
+        getText: (recent) => getPaFallbackLine(get().world.story, recent),
       });
-      get().setStatusBanner(msg);
     }
   },
 
@@ -1569,6 +1669,12 @@ export const useGameStore = create<GameStore>((set, get) => ({
 
   recordAnomalyObservation: (note) => {
     set({ recentAnomaly: note });
+  },
+
+  markCorridorEncounterSeen: () => {
+    set((s) => ({
+      world: { ...s.world, story: { ...s.world.story, corridorEncounterSeen: true } },
+    }));
   },
 
   updatePlayerTelemetry: (
@@ -1643,3 +1749,30 @@ export const useGameStore = create<GameStore>((set, get) => ({
 
   clearTeleportRequest: () => set({ teleportRequest: null }),
 }));
+
+/** Counts completed story steps; rises whenever the player makes progress worth keeping. */
+function countProgress(world: WorldState): number {
+  const { story } = world;
+  return (
+    story.act +
+    story.patrolCheckpoints.length +
+    story.heardVoicemails.length +
+    story.inspectedClues.length +
+    world.readMemos.length +
+    Number(story.auxBreakerRestored) +
+    Number(story.chillerShutdown) +
+    Number(story.evidenceUploaded) +
+    Number(story.logsPurged) +
+    Number(story.corridorEncounterSeen)
+  );
+}
+
+// Autosave on every step of progress. Leaving the title or ending screen loads or resets a
+// shift rather than advancing one, so those transitions never overwrite the saved shift.
+useGameStore.subscribe((state, prev) => {
+  if (state.world === prev.world) return;
+  if (prev.mode === 'title' || prev.mode === 'ending' || state.mode === 'ending') return;
+  if (countProgress(state.world) > countProgress(prev.world)) {
+    void state.saveCurrentShift({ auto: true });
+  }
+});

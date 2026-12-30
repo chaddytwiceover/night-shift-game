@@ -11,6 +11,8 @@ import {
   SHARED_SPHERE_8,
 } from '../../three/sharedPropAssets';
 import { hallwayAnomalySignal } from './anomalySignal';
+import { isReduceFlashing, sampleElectricalFlicker } from './electricalFlicker';
+import { advanceScareDirector, tryStartScare } from './scareDirector';
 
 // Zero-GC module-scope math scratch objects
 const _camForward = new THREE.Vector3();
@@ -1014,7 +1016,7 @@ function ShiftingCorridorWatcher() {
     phase: 'dormant',
     spotIndex: 0,
     timer: 0,
-    nextSpawnAt: 5.5,
+    nextSpawnAt: 0,
     opacity: 0,
     retreatProgress: 0,
     holdDuration: 0.78,
@@ -1110,8 +1112,12 @@ function ShiftingCorridorWatcher() {
         fsm.opacity = THREE.MathUtils.damp(fsm.opacity, 0, 8, delta);
         root.visible = fsm.opacity > 0.01;
 
-        const readyForDarkShift = darkDipJustHappened && fsm.timer > 3.2;
-        if (t >= fsm.nextSpawnAt || readyForDarkShift) {
+        // Every vantage spot is in the East Wing, so only appear when the player could notice
+        if (
+          t >= fsm.nextSpawnAt &&
+          cam.position.z < 5.5 &&
+          tryStartScare('watcher', useGameStore.getState().world.story.act)
+        ) {
           fsm.lastDarkDipConsumed = hallwayAnomalySignal.lastDarkDipTime;
           const nextIdx = pickNextSpot(cam.position.x, fsm.spotIndex);
           const nextSpot = WATCHER_SPOTS[nextIdx];
@@ -1463,7 +1469,12 @@ function FrostedGlassVestibuleFigure() {
         );
       }
 
-      if (cam.position.x > 12.2 && t > st.cooldownUntil) {
+      if (
+        cam.position.x > 12.2 &&
+        cam.position.z < 5.8 &&
+        t > st.cooldownUntil &&
+        tryStartScare('vestibule', useGameStore.getState().world.story.act)
+      ) {
         st.phase = 'pacing';
         st.timer = 0;
         st.zPos = cam.position.z < 3.2 ? 3.85 : 2.55;
@@ -1562,7 +1573,7 @@ function FrostedGlassVestibuleFigure() {
       const flicker =
         st.phase === 'vanishing'
           ? 0.05
-          : 1.55 + Math.sin(t * 29) * 0.2 + (Math.sin(t * 5.2) > 0.85 ? -0.58 : 0);
+          : 1.55 * sampleElectricalFlicker(t, 9.4, false);
       backlightRef.current.intensity = THREE.MathUtils.damp(
         backlightRef.current.intensity,
         flicker,
@@ -1688,7 +1699,13 @@ function PassingWallShadowSweep() {
       grp.visible = false;
       shadowMat.opacity = 0;
       hallwayAnomalySignal.sweepChill = 0;
-      if (t >= sw.nextAt && camX > 2.2 && camX < 15.8) {
+      if (
+        t >= sw.nextAt &&
+        camX > 2.2 &&
+        camX < 15.8 &&
+        state.camera.position.z < 1.1 &&
+        tryStartScare('sweep', useGameStore.getState().world.story.act)
+      ) {
         sw.active = true;
         sw.progress = 0;
         sw.step1Played = false;
@@ -1791,6 +1808,8 @@ function CorridorThermalController() {
     if (mode !== 'playing') return;
 
     const cam = state.camera;
+
+    advanceScareDirector(delta);
 
     // Spatial thermal field: Suite 1408 sub-zero archive vault + open vault door bleed into 14-M
     const storeState = useGameStore.getState();
@@ -1903,8 +1922,9 @@ function CorridorThermalController() {
 }
 
 /**
- * 5) Sudden East Wing Corridor Entity Flicker Event:
- * A high-tension multi-beat strobe encounter along the East Corridor and Bulkhead Alcove.
+ * 5) One-time Corridor Entity Flicker Event:
+ * A high-tension multi-beat encounter in the East or Central Corridor, held back until the
+ * player has logged two patrol checkpoints and knows what an ordinary round looks like.
  * Overhead fluorescents and Officer #408's flashlight violently cut out and arc back on
  * across 4 escalating beats as Marcus Hale (#407) flashes progressively closer down the
  * corridor sightline without walking—culminating in a split-second close-range freeze-frame
@@ -1925,10 +1945,11 @@ interface FlickerBeatSpec {
   leftArmLift: number;
 }
 
+/** One dark + flash cycle lasts 0.66 s, about 1.5 flashes per second (the safety limit is three). */
 const FLICKER_BEATS: readonly FlickerBeatSpec[] = [
   {
-    darkDuration: 0.11,
-    flashDuration: 0.22,
+    darkDuration: 0.36,
+    flashDuration: 0.3,
     lightOverride: 1.18,
     flashlightMult: 0.72,
     eyeBoost: 1.45,
@@ -1941,8 +1962,8 @@ const FLICKER_BEATS: readonly FlickerBeatSpec[] = [
     leftArmLift: 0.02,
   },
   {
-    darkDuration: 0.12,
-    flashDuration: 0.2,
+    darkDuration: 0.36,
+    flashDuration: 0.3,
     lightOverride: 1.26,
     flashlightMult: 0.48,
     eyeBoost: 2.05,
@@ -1955,8 +1976,8 @@ const FLICKER_BEATS: readonly FlickerBeatSpec[] = [
     leftArmLift: 0.06,
   },
   {
-    darkDuration: 0.13,
-    flashDuration: 0.18,
+    darkDuration: 0.36,
+    flashDuration: 0.3,
     lightOverride: 1.35,
     flashlightMult: 0.26,
     eyeBoost: 2.75,
@@ -1969,8 +1990,8 @@ const FLICKER_BEATS: readonly FlickerBeatSpec[] = [
     leftArmLift: 0.12,
   },
   {
-    darkDuration: 0.16,
-    flashDuration: 0.16,
+    darkDuration: 0.36,
+    flashDuration: 0.3,
     lightOverride: 1.45,
     flashlightMult: 0.14,
     eyeBoost: 3.45,
@@ -1983,6 +2004,12 @@ const FLICKER_BEATS: readonly FlickerBeatSpec[] = [
     leftArmLift: 0.34,
   },
 ];
+
+const PRELUDE_SECONDS = 0.7;
+const RECOVERY_SECONDS = 1.1;
+/** "Reduce flashing" setting: steady dim level and slow figure fade used instead of flashes. */
+const REDUCED_DIM_LEVEL = 0.3;
+const REDUCED_FLASH_SECONDS = 1.1;
 
 type FlickerPhase = 'idle' | 'prelude' | 'beat-dark' | 'beat-flash' | 'vanish' | 'recovery';
 
@@ -2070,12 +2097,29 @@ function computeEastCorridorFlickerBeats(
     return true;
   }
 
+  // Case C: Central Patrol Corridor (x: 0.8..14.2, z: 10.1..12.9) looking East or West
+  if (camX >= 1.2 && camX <= 14 && camZ >= 10.2 && camZ <= 12.8 && Math.abs(forwardX) > 0.56) {
+    const dir = forwardX > 0 ? 1 : -1;
+    const maxAvailDist = dir > 0 ? 13.6 - camX : camX - 1.5;
+    if (maxAvailDist < 4.5) return false;
+
+    const farDist = Math.min(maxAvailDist, 8.2);
+    const closeDist = 2;
+    for (let i = 0; i < 4; i++) {
+      outPositions[i][0] = camX + dir * THREE.MathUtils.lerp(farDist, closeDist, i / 3);
+      outPositions[i][1] = 0;
+      outPositions[i][2] = i === 3 ? 11.5 : 11.5 + (i % 2 === 0 ? -0.14 : 0.14);
+    }
+    return true;
+  }
+
   return false;
 }
 
 function EastWingEntityFlickerEvent() {
   const mode = useGameStore((s) => s.mode);
   const recordAnomalyObservation = useGameStore((s) => s.recordAnomalyObservation);
+  const markCorridorEncounterSeen = useGameStore((s) => s.markCorridorEncounterSeen);
 
   const rootRef = useRef<THREE.Group | null>(null);
   const torsoRef = useRef<THREE.Group | null>(null);
@@ -2106,8 +2150,6 @@ function EastWingEntityFlickerEvent() {
     timer: 0,
     beatIndex: 0,
     corridorDwell: 0,
-    nextEligibleAt: 0,
-    hasTriggeredOnce: false,
     beatPositions: [
       [12.4, 0, -1.0],
       [9.2, 0, -1.0],
@@ -2133,6 +2175,7 @@ function EastWingEntityFlickerEvent() {
         if (root) root.visible = false;
         if (rimLightRef.current) rimLightRef.current.visible = false;
         hallwayAnomalySignal.entityFlickerActive = false;
+        hallwayAnomalySignal.brownoutActive = false;
         hallwayAnomalySignal.entityFlickerLightOverride = -1;
         hallwayAnomalySignal.flashlightInterference = 1;
         hallwayAnomalySignal.entityFlickerChill = 0;
@@ -2192,15 +2235,20 @@ function EastWingEntityFlickerEvent() {
         return;
       }
 
-      const inEastCorridor =
+      const story = useGameStore.getState().world.story;
+      if (story.corridorEncounterSeen || (story.act < 2 && story.patrolCheckpoints.length < 2)) {
+        return;
+      }
+
+      const inCorridor =
+        (camX >= 1.2 && camX <= 14 && camZ >= 10.2 && camZ <= 12.8) ||
         (camX >= 4.2 && camX <= 18.4 && camZ >= -2.5 && camZ <= 0.65) ||
         (camX >= 15.7 && camX <= 18.5 && camZ >= -2.4 && camZ <= 4.9);
 
-      if (inEastCorridor) {
+      if (inCorridor) {
         fsm.corridorDwell += delta;
-        const dwellThreshold = fsm.hasTriggeredOnce ? 3.5 : 2.8;
 
-        if (fsm.corridorDwell >= dwellThreshold && t >= fsm.nextEligibleAt) {
+        if (fsm.corridorDwell >= 1.2) {
           cam.getWorldDirection(_camForward);
           _camRight.crossVectors(_camForward, _worldUp).normalize();
 
@@ -2212,13 +2260,12 @@ function EastWingEntityFlickerEvent() {
             fsm.beatPositions,
           );
 
-          if (validSightline) {
+          if (validSightline && tryStartScare('encounter', story.act)) {
             fsm.phase = 'prelude';
             fsm.timer = 0;
             fsm.beatIndex = 0;
             fsm.trailVisibleCount = 0;
             fsm.trailTimer = 0;
-            fsm.hasTriggeredOnce = true;
 
             _toTarget.set(
               fsm.beatPositions[0][0] - camX,
@@ -2243,6 +2290,7 @@ function EastWingEntityFlickerEvent() {
 
     // 3. Active choreography state machine
     fsm.timer += delta;
+    const reduceFlashing = isReduceFlashing();
     cam.getWorldDirection(_camForward);
     _camRight.crossVectors(_camForward, _worldUp).normalize();
 
@@ -2277,13 +2325,14 @@ function EastWingEntityFlickerEvent() {
 
     switch (fsm.phase) {
       case 'prelude': {
-        // Sudden ballast voltage sag & starter crackle before the first blackout
-        const sputter = Math.sin(t * 74.0) > 0.25 ? 0.36 : 0.08;
+        // Single smooth voltage sag before the first blackout
+        const sag = Math.min(1, fsm.timer / PRELUDE_SECONDS);
+        const sputter = THREE.MathUtils.lerp(1, reduceFlashing ? REDUCED_DIM_LEVEL : 0.12, sag);
         hallwayAnomalySignal.entityFlickerLightOverride = sputter;
         hallwayAnomalySignal.corridorPowerFactor = sputter;
         hallwayAnomalySignal.emergencyOutput = 0.14;
         hallwayAnomalySignal.beaconOutput = 0.25;
-        hallwayAnomalySignal.flashlightInterference = 0.45 + 0.35 * Math.abs(Math.sin(t * 53.0));
+        hallwayAnomalySignal.flashlightInterference = THREE.MathUtils.lerp(1, 0.45, sag);
         hallwayAnomalySignal.entityFlickerChill = 0.38;
         hallwayAnomalySignal.cameraTensionPulse = THREE.MathUtils.damp(
           hallwayAnomalySignal.cameraTensionPulse,
@@ -2294,7 +2343,7 @@ function EastWingEntityFlickerEvent() {
         root.visible = false;
         if (rimLightRef.current) rimLightRef.current.visible = false;
 
-        if (fsm.timer >= 0.36) {
+        if (fsm.timer >= PRELUDE_SECONDS) {
           fsm.phase = 'beat-dark';
           fsm.timer = 0;
           fsm.beatIndex = 0;
@@ -2306,11 +2355,14 @@ function EastWingEntityFlickerEvent() {
       case 'beat-dark': {
         const spec = FLICKER_BEATS[fsm.beatIndex];
         // Pitch-dark inter-beat blackout while Hale repositions closer
-        hallwayAnomalySignal.entityFlickerLightOverride = 0.008;
-        hallwayAnomalySignal.corridorPowerFactor = 0.008;
-        hallwayAnomalySignal.emergencyOutput = 0.03;
-        hallwayAnomalySignal.beaconOutput = 0.08;
-        hallwayAnomalySignal.flashlightInterference = Math.max(0.02, spec.flashlightMult * 0.18);
+        const darkLevel = reduceFlashing ? REDUCED_DIM_LEVEL : 0.008;
+        hallwayAnomalySignal.entityFlickerLightOverride = darkLevel;
+        hallwayAnomalySignal.corridorPowerFactor = darkLevel;
+        hallwayAnomalySignal.emergencyOutput = reduceFlashing ? 0.14 : 0.03;
+        hallwayAnomalySignal.beaconOutput = reduceFlashing ? 0.25 : 0.08;
+        hallwayAnomalySignal.flashlightInterference = reduceFlashing
+          ? 0.45
+          : Math.max(0.02, spec.flashlightMult * 0.18);
         hallwayAnomalySignal.entityFlickerChill = Math.max(trailChill, spec.chill * 0.85);
         hallwayAnomalySignal.cameraTensionPulse = THREE.MathUtils.damp(
           hallwayAnomalySignal.cameraTensionPulse,
@@ -2328,7 +2380,7 @@ function EastWingEntityFlickerEvent() {
           // Re-aim yaw right before the flash in case the player turned slightly during blackout
           applyBeatPose(fsm.beatIndex);
           root.visible = true;
-          setHaleSuiteOpacity(suite, 0.98, spec.eyeBoost);
+          setHaleSuiteOpacity(suite, reduceFlashing ? 0 : 0.98, spec.eyeBoost);
 
           // Leave a crystalline floor hoarfrost print at every illuminated beat position
           fsm.trailVisibleCount = Math.max(fsm.trailVisibleCount, fsm.beatIndex + 1);
@@ -2336,7 +2388,7 @@ function EastWingEntityFlickerEvent() {
 
           if (rimLightRef.current) {
             rimLightRef.current.visible = true;
-            rimLightRef.current.intensity = spec.rimIntensity;
+            rimLightRef.current.intensity = reduceFlashing ? 0 : spec.rimIntensity;
           }
 
           audioEngine.playEntityFlickerStrobe(fsm.beatIndex, FLICKER_BEATS.length, fsm.activeStereoPan);
@@ -2346,12 +2398,18 @@ function EastWingEntityFlickerEvent() {
 
       case 'beat-flash': {
         const spec = FLICKER_BEATS[fsm.beatIndex];
-        const microArc = 0.92 + 0.14 * Math.sin(t * 95.0);
-        hallwayAnomalySignal.entityFlickerLightOverride = spec.lightOverride * microArc;
-        hallwayAnomalySignal.corridorPowerFactor = spec.lightOverride;
-        hallwayAnomalySignal.emergencyOutput = fsm.beatIndex >= 2 ? 0.95 : 0.42;
-        hallwayAnomalySignal.beaconOutput = 1.25;
-        hallwayAnomalySignal.flashlightInterference = spec.flashlightMult * microArc;
+        const flashDuration = reduceFlashing ? REDUCED_FLASH_SECONDS : spec.flashDuration;
+        // With reduced flashing the lights stay dim and Hale fades slowly in and out instead
+        const presence = reduceFlashing
+          ? Math.sin(Math.min(1, fsm.timer / flashDuration) * Math.PI)
+          : 1;
+        const flashLevel = reduceFlashing ? REDUCED_DIM_LEVEL : spec.lightOverride;
+        hallwayAnomalySignal.entityFlickerLightOverride = flashLevel;
+        hallwayAnomalySignal.corridorPowerFactor = flashLevel;
+        hallwayAnomalySignal.emergencyOutput = reduceFlashing ? 0.14 : fsm.beatIndex >= 2 ? 0.95 : 0.42;
+        hallwayAnomalySignal.beaconOutput = reduceFlashing ? 0.25 : 1.25;
+        hallwayAnomalySignal.flashlightInterference = reduceFlashing ? 0.45 : spec.flashlightMult;
+        if (reduceFlashing) setHaleSuiteOpacity(suite, 0.98 * presence, spec.eyeBoost * presence);
         hallwayAnomalySignal.entityFlickerChill = Math.max(trailChill, spec.chill);
         hallwayAnomalySignal.cameraTensionPulse = THREE.MathUtils.damp(
           hallwayAnomalySignal.cameraTensionPulse,
@@ -2367,18 +2425,18 @@ function EastWingEntityFlickerEvent() {
         }
         if (rimLightRef.current) {
           rimLightRef.current.visible = true;
-          rimLightRef.current.intensity = spec.rimIntensity * microArc;
+          rimLightRef.current.intensity = spec.rimIntensity * presence * (reduceFlashing ? 0.4 : 1);
         }
         animateHaleColdParticles(
           t,
-          0.98,
+          0.98 * presence,
           cam.quaternion,
           breathGroupRef.current,
           motesGroupRef.current,
           suite.vapor,
         );
 
-        if (fsm.timer >= spec.flashDuration) {
+        if (fsm.timer >= flashDuration) {
           if (fsm.beatIndex < FLICKER_BEATS.length - 1) {
             fsm.beatIndex += 1;
             fsm.phase = 'beat-dark';
@@ -2393,8 +2451,9 @@ function EastWingEntityFlickerEvent() {
             if (rimLightRef.current) rimLightRef.current.visible = false;
             audioEngine.playEntityFlickerVanish(fsm.activeStereoPan);
             recordAnomalyObservation(
-              'East Corridor fluorescents violently strobed as Marcus Hale (#407) flashed closer with every flicker before vanishing into freezing air',
+              'Corridor lights cut out and Marcus Hale (#407) stood closer each time they came back, before vanishing into freezing air',
             );
+            markCorridorEncounterSeen();
           }
         }
         break;
@@ -2402,11 +2461,12 @@ function EastWingEntityFlickerEvent() {
 
       case 'vanish': {
         // Complete blackout drop after climax frame before the ballasts stutter back on
-        hallwayAnomalySignal.entityFlickerLightOverride = 0.005;
-        hallwayAnomalySignal.corridorPowerFactor = 0.005;
-        hallwayAnomalySignal.emergencyOutput = 0.04;
-        hallwayAnomalySignal.beaconOutput = 0.12;
-        hallwayAnomalySignal.flashlightInterference = 0.04;
+        const vanishLevel = reduceFlashing ? REDUCED_DIM_LEVEL : 0.005;
+        hallwayAnomalySignal.entityFlickerLightOverride = vanishLevel;
+        hallwayAnomalySignal.corridorPowerFactor = vanishLevel;
+        hallwayAnomalySignal.emergencyOutput = reduceFlashing ? 0.14 : 0.04;
+        hallwayAnomalySignal.beaconOutput = reduceFlashing ? 0.25 : 0.12;
+        hallwayAnomalySignal.flashlightInterference = reduceFlashing ? 0.45 : 0.04;
         hallwayAnomalySignal.entityFlickerChill = Math.max(trailChill, 0.92);
         hallwayAnomalySignal.cameraTensionPulse = THREE.MathUtils.damp(
           hallwayAnomalySignal.cameraTensionPulse,
@@ -2417,7 +2477,7 @@ function EastWingEntityFlickerEvent() {
         root.visible = false;
         if (rimLightRef.current) rimLightRef.current.visible = false;
 
-        if (fsm.timer >= 0.34) {
+        if (fsm.timer >= 0.6) {
           fsm.phase = 'recovery';
           fsm.timer = 0;
           audioEngine.playEmergencyRelayClick(false);
@@ -2426,14 +2486,18 @@ function EastWingEntityFlickerEvent() {
       }
 
       case 'recovery': {
-        // Ballasts sputter and stabilize back to normal circuit control
-        const p = THREE.MathUtils.clamp(fsm.timer / 0.72, 0, 1);
-        const sputter = p < 0.55 ? (Math.sin(t * 62.0) > 0.1 ? 0.85 : 0.18) : THREE.MathUtils.lerp(0.65, 1.0, (p - 0.55) / 0.45);
+        // Lights swell smoothly back to normal circuit control
+        const p = THREE.MathUtils.clamp(fsm.timer / RECOVERY_SECONDS, 0, 1);
+        const sputter = THREE.MathUtils.lerp(reduceFlashing ? REDUCED_DIM_LEVEL : 0.05, 1, p);
         hallwayAnomalySignal.entityFlickerLightOverride = sputter;
         hallwayAnomalySignal.corridorPowerFactor = sputter;
-        hallwayAnomalySignal.emergencyOutput = THREE.MathUtils.lerp(0.72, 0.16, p);
-        hallwayAnomalySignal.beaconOutput = THREE.MathUtils.lerp(0.85, 0.35, p);
-        hallwayAnomalySignal.flashlightInterference = THREE.MathUtils.lerp(0.25, 1.0, p);
+        hallwayAnomalySignal.emergencyOutput = 0.14;
+        hallwayAnomalySignal.beaconOutput = THREE.MathUtils.lerp(0.12, 0.35, p);
+        hallwayAnomalySignal.flashlightInterference = THREE.MathUtils.lerp(
+          reduceFlashing ? 0.45 : 0.04,
+          1.0,
+          p,
+        );
         hallwayAnomalySignal.entityFlickerChill = Math.max(trailChill, (1 - p) * 0.72);
         hallwayAnomalySignal.cameraTensionPulse = THREE.MathUtils.damp(
           hallwayAnomalySignal.cameraTensionPulse,
@@ -2442,11 +2506,10 @@ function EastWingEntityFlickerEvent() {
           delta,
         );
 
-        if (fsm.timer >= 0.72) {
+        if (fsm.timer >= RECOVERY_SECONDS) {
           fsm.phase = 'idle';
           fsm.timer = 0;
           fsm.corridorDwell = 0;
-          fsm.nextEligibleAt = t + 60 + Math.random() * 25;
 
           hallwayAnomalySignal.entityFlickerActive = false;
           hallwayAnomalySignal.brownoutActive = false;

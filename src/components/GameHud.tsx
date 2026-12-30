@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { touchInput } from '../input/touchInput';
 import { hallwayAnomalySignal } from '../scene/anomalies/anomalySignal';
 import { formatShiftClock, formatZoneLabel, useGameStore } from '../state/useGameStore';
@@ -87,6 +87,10 @@ export function GameHud({ onRequestPointerLock }: GameHudProps) {
   const touchControls = useGameStore((s) => s.settings.touchControls);
   const world = useGameStore((s) => s.world);
 
+  const lastSavedAt = useGameStore((s) => s.lastSavedAt);
+  const [showSaved, setShowSaved] = useState(false);
+  const seenSaveRef = useRef(lastSavedAt);
+
   const frostOverlayRef = useRef<HTMLDivElement>(null);
   const tempReadoutRef = useRef<HTMLSpanElement>(null);
   const staminaFillRef = useRef<HTMLDivElement>(null);
@@ -94,6 +98,20 @@ export function GameHud({ onRequestPointerLock }: GameHudProps) {
   const showGameplayHud = mode === 'playing';
   const showStamina = stamina < 99 || isExhausted;
   const hudObjective = deriveHudObjective(world);
+
+  // Brief marker after each save made during play (not for the save found at startup)
+  useEffect(() => {
+    if (lastSavedAt === seenSaveRef.current) return;
+    // A save made while a document is open is announced once the player is back in the game
+    if (!lastSavedAt || !showGameplayHud) return;
+    seenSaveRef.current = lastSavedAt;
+    setShowSaved(true);
+    const timer = window.setTimeout(() => setShowSaved(false), 2200);
+    return () => {
+      window.clearTimeout(timer);
+      setShowSaved(false);
+    };
+  }, [lastSavedAt, showGameplayHud]);
 
   useEffect(() => {
     ensureHudOverlayTiles();
@@ -296,6 +314,12 @@ export function GameHud({ onRequestPointerLock }: GameHudProps) {
             )}
           </div>
         </>
+      )}
+
+      {showSaved && showGameplayHud && (
+        <div className="fixed right-4 bottom-4 font-mono text-[11px] text-[#9AA3AD] sm:right-6">
+          Progress saved
+        </div>
       )}
 
       {/* Quiet status banner notification */}
