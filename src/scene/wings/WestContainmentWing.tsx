@@ -1,5 +1,11 @@
 import { useMemo } from 'react';
 import { audioEngine } from '../../services/audio';
+import {
+  CHILLER_LOG_MEMO,
+  useGameStore,
+  VAULT_CLIPBOARD_MEMO,
+} from '../../state/useGameStore';
+import { countCoreEvidence } from '../../story/storyData';
 import type { WorldDoorsState, WorldLightsState } from '../../types/game';
 import {
   FLOOR_HEIGHT,
@@ -13,6 +19,7 @@ import {
 import {
   ArchiveRackModule,
   CeilingVent,
+  CryoChillerMasterValve,
   EmployeeLockerBankModule,
   ExitSign,
   FireExtinguisherCabinet,
@@ -20,6 +27,7 @@ import {
   GlycolChillerPipework,
   InstancedBankerBoxes,
   SecurityDomeCamera,
+  StoryDocumentProp,
   Suite1408VaultInterior,
   WallLightSwitch,
   WallSignagePlaque,
@@ -54,24 +62,35 @@ export function WestContainmentWing({
   doors,
   toggleLight,
   toggleDoor,
-  setStatusBanner,
   recordAnomalyObservation,
 }: WestContainmentWingProps) {
   const { materials } = kit;
   const H = FLOOR_HEIGHT;
 
+  const world = useGameStore((s) => s.world);
+  const story = world.story;
+  const readMemos = world.readMemos;
+  const openMemo = useGameStore((s) => s.openMemo);
+  const playPbxVoicemail = useGameStore((s) => s.playPbxVoicemail);
+  const shutdownCryoChiller = useGameStore((s) => s.shutdownCryoChiller);
+
+  const coreEvidenceCount = countCoreEvidence(world);
+  const maintenanceLocked = !doors.maintenanceDoorOpen && story.act < 2;
+  const vault1408Locked =
+    !doors.vault1408DoorOpen && (story.act < 2 || coreEvidenceCount < 3);
+
+  const chillerLogCollected = readMemos.includes(CHILLER_LOG_MEMO.id);
+  const vaultClipboardCollected = readMemos.includes(VAULT_CLIPBOARD_MEMO.id);
+
   const handleInspectExt406Phone = useMemo(
     () => () => {
-      audioEngine.playPhoneLineCheck();
       audioEngine.playShadowDreadSting(0.75, 0);
       recordAnomalyObservation(
         'Iced-over Extension 406 wall phone inside Suite 1408 cold vault — handset frozen off-hook at 02:14 AM',
       );
-      setStatusBanner(
-        'Extension 406 (Suite 1408) — Handset crusted in hoarfrost. Faint sub-zero breath rattles on the dead PBX line.',
-      );
+      playPbxVoicemail('vm-406-final');
     },
-    [recordAnomalyObservation, setStatusBanner],
+    [playPbxVoicemail, recordAnomalyObservation],
   );
 
   return (
@@ -134,7 +153,10 @@ export function WestContainmentWing({
         hingeSide="left"
         swingDirection={-1}
         isOpen={doors.maintenanceDoorOpen}
+        isLocked={maintenanceLocked}
+        lockedActionText="Magnetic Latch Locked (Complete Act I)"
         onToggle={() => toggleDoor('maintenanceDoorOpen')}
+        onLockedAttempt={() => toggleDoor('maintenanceDoorOpen')}
       />
 
       {/* Heavy Concrete Bulkhead & Frost-Rimmed Steel Vault Door into Suite 1408 (z = 15.9) */}
@@ -162,7 +184,14 @@ export function WestContainmentWing({
         hingeSide="left"
         swingDirection={1}
         isOpen={doors.vault1408DoorOpen}
+        isLocked={vault1408Locked}
+        lockedActionText={
+          story.act < 2
+            ? 'Time-Lock Sealed (Complete Act I)'
+            : `Time-Lock Sealed (${coreEvidenceCount}/3 Evidence Leads)`
+        }
         onToggle={() => toggleDoor('vault1408DoorOpen')}
+        onLockedAttempt={() => toggleDoor('vault1408DoorOpen')}
       />
 
       {/* Maintenance Wing Mechanical Equipment, Signage & Breakers */}
@@ -219,6 +248,29 @@ export function WestContainmentWing({
         accent="hazard"
         width={0.92}
         height={0.26}
+      />
+
+      {/* Interactive Glycol Cryo-Chiller Master Shutoff Valve (14-M Bulkhead) */}
+      <CryoChillerMasterValve
+        materials={materials}
+        position={[-5.68, 1.24, 15.76]}
+        rotation={[0, Math.PI, 0]}
+        isShutdown={story.chillerShutdown}
+        canShutdown={story.act === 3}
+        onShutdown={shutdownCryoChiller}
+      />
+
+      {/* Glycol Chiller Service Sheet resting atop Maintenance archive stack */}
+      <StoryDocumentProp
+        materials={materials}
+        id={CHILLER_LOG_MEMO.id}
+        label="Glycol Chiller Service Sheet (14-M)"
+        actionText="Read Chiller Service Log"
+        variant="chiller"
+        position={[-6.44, 0.595, 14.96]}
+        rotation={[0, 0.42, 0]}
+        isCollected={chillerLogCollected}
+        onRead={() => openMemo(CHILLER_LOG_MEMO)}
       />
 
       <WallLightSwitch
@@ -357,6 +409,19 @@ export function WestContainmentWing({
         accent="cryo"
         width={0.62}
         height={0.2}
+      />
+
+      {/* Marcus Hale's Frozen Patrol Clipboard inside Suite 1408 threshold */}
+      <StoryDocumentProp
+        materials={materials}
+        id={VAULT_CLIPBOARD_MEMO.id}
+        label="Frozen Patrol Clipboard (#407 · Suite 1408)"
+        actionText="Inspect Hale's Frozen Clipboard"
+        variant="clipboard"
+        position={[-5.35, 0.3, 17.25]}
+        rotation={[0, -0.58, 0]}
+        isCollected={vaultClipboardCollected}
+        onRead={() => openMemo(VAULT_CLIPBOARD_MEMO)}
       />
 
       <InstancedBankerBoxes materials={materials} items={MAINTENANCE_BOXES} withColliders />

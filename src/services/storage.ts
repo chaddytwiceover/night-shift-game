@@ -1,7 +1,7 @@
 import type { PlayerSettings, SaveSnapshot } from '../types/game';
 
 const DB_NAME = 'nightshift_floor14_db';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 const STORE_SAVES = 'saves';
 const STORE_SETTINGS = 'settings';
 const STORE_META = 'meta';
@@ -19,6 +19,17 @@ function openDatabase(): Promise<IDBDatabase | null> {
   }
 
   dbPromise = new Promise((resolve) => {
+    let settled = false;
+    const finish = (db: IDBDatabase | null) => {
+      if (settled) return;
+      settled = true;
+      resolve(db);
+    };
+
+    const guardTimer = window.setTimeout(() => {
+      finish(null);
+    }, 2500);
+
     try {
       const request = indexedDB.open(DB_NAME, DB_VERSION);
 
@@ -35,10 +46,26 @@ function openDatabase(): Promise<IDBDatabase | null> {
         }
       };
 
-      request.onsuccess = () => resolve(request.result);
-      request.onerror = () => resolve(null);
+      request.onsuccess = () => {
+        window.clearTimeout(guardTimer);
+        const db = request.result;
+        db.onversionchange = () => {
+          db.close();
+          dbPromise = null;
+        };
+        finish(db);
+      };
+      request.onblocked = () => {
+        window.clearTimeout(guardTimer);
+        finish(null);
+      };
+      request.onerror = () => {
+        window.clearTimeout(guardTimer);
+        finish(null);
+      };
     } catch {
-      resolve(null);
+      window.clearTimeout(guardTimer);
+      finish(null);
     }
   });
 
@@ -121,3 +148,4 @@ export const storageService = {
     return idbDelete(STORE_SAVES, ACTIVE_SAVE_KEY);
   },
 };
+

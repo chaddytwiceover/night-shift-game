@@ -54,10 +54,55 @@ export interface WorldDoorsState {
   vault1408DoorOpen: boolean;
 }
 
+export type StoryAct = 1 | 2 | 3;
+
+export type StoryEndingId = 'expose-coverup' | 'obey-kellerman';
+
+export type PatrolCheckpointId = 'cp-reception' | 'cp-open-office' | 'cp-conference';
+
+export type VoicemailId = 'vm-408-distress' | 'vm-404-containment' | 'vm-406-final';
+
+export type ClueId = 'clue-chiller-log' | 'clue-locker-407' | 'clue-vault-clipboard';
+
+export interface PbxVoicemailRecord {
+  id: VoicemailId;
+  extension: string;
+  title: string;
+  recordedAt: string;
+  locationHint: string;
+  speaker: string;
+  callsign: string;
+  summary: string;
+  lines: string[];
+}
+
+export interface StoryTimelineEntry {
+  id: string;
+  act: StoryAct;
+  timestamp: string;
+  text: string;
+}
+
+export interface StoryProgressState {
+  act: StoryAct;
+  patrolCheckpoints: PatrolCheckpointId[];
+  auxBreakerRestored: boolean;
+  heardVoicemails: VoicemailId[];
+  inspectedClues: ClueId[];
+  chillerShutdown: boolean;
+  evidenceUploaded: boolean;
+  logsPurged: boolean;
+  kellermanAlertUnread: boolean;
+  kellermanAlertNote: string | null;
+  endingReached: StoryEndingId | null;
+  timeline: StoryTimelineEntry[];
+}
+
 export interface WorldState {
   lights: WorldLightsState;
   doors: WorldDoorsState;
   readMemos: string[];
+  story: StoryProgressState;
 }
 
 export interface PlayerTransformState {
@@ -87,6 +132,8 @@ export interface MemoDocument {
   from: string;
   to: string;
   date: string;
+  locationHint?: string;
+  isCoreEvidence?: boolean;
   paragraphs: string[];
   footerNote: string;
 }
@@ -116,7 +163,7 @@ export interface PerfMetrics {
   rendererName: string;
 }
 
-export type GameMode = 'title' | 'playing' | 'paused' | 'inspecting' | 'radio';
+export type GameMode = 'title' | 'playing' | 'paused' | 'inspecting' | 'radio' | 'log' | 'ending';
 
 export interface RadioLogEntry {
   id: string;
@@ -142,3 +189,4 @@ export interface TeleportRequest {
   isCrouching: boolean;
   nonce: number;
 }
+

@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { touchInput } from '../input/touchInput';
 import { hallwayAnomalySignal } from '../scene/anomalies/anomalySignal';
 import { formatShiftClock, formatZoneLabel, useGameStore } from '../state/useGameStore';
+import { deriveHudObjective } from '../story/storyData';
 
 let hudOverlayTilesInstalled = false;
 
@@ -84,6 +85,7 @@ export function GameHud({ onRequestPointerLock }: GameHudProps) {
   const radioPlaying = useGameStore((s) => s.radioPlaying);
   const filmGrain = useGameStore((s) => s.settings.filmGrain);
   const touchControls = useGameStore((s) => s.settings.touchControls);
+  const world = useGameStore((s) => s.world);
 
   const frostOverlayRef = useRef<HTMLDivElement>(null);
   const tempReadoutRef = useRef<HTMLSpanElement>(null);
@@ -91,6 +93,7 @@ export function GameHud({ onRequestPointerLock }: GameHudProps) {
 
   const showGameplayHud = mode === 'playing';
   const showStamina = stamina < 99 || isExhausted;
+  const hudObjective = deriveHudObjective(world);
 
   useEffect(() => {
     ensureHudOverlayTiles();
@@ -183,6 +186,20 @@ export function GameHud({ onRequestPointerLock }: GameHudProps) {
                 68.0°F
               </span>
             </div>
+            {/* Subtle narrative objective line (unobstructed center viewport) */}
+            <div className="mt-2 max-w-[270px] border-l border-[#D99B38]/45 pl-2.5 sm:max-w-[330px]">
+              <div className="font-mono text-[10px] tracking-wide text-[#D99B38]/90 uppercase">
+                {hudObjective.actTitle}
+              </div>
+              <p className="mt-0.5 text-xs leading-snug text-[#DDE1E6]">
+                {hudObjective.primaryLine}
+              </p>
+              {world.story.kellermanAlertUnread && world.story.kellermanAlertNote && (
+                <p className="mt-0.5 font-mono text-[10px] leading-snug text-[#E5AD52]">
+                  {world.story.kellermanAlertNote}
+                </p>
+              )}
+            </div>
           </div>
 
           {/* Click-to-lock reminder for desktop mouse/keyboard mode only */}
@@ -273,6 +290,8 @@ export function GameHud({ onRequestPointerLock }: GameHudProps) {
                 <span>
                   Radio {radioLoading ? 'Dialing' : radioPlaying ? 'Active' : 'Ch. 04'} (R)
                 </span>
+                <span aria-hidden="true">·</span>
+                <span>Shift Log (J)</span>
               </div>
             )}
           </div>

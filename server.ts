@@ -49,6 +49,16 @@ interface RadioRequestBody {
   memoRead?: boolean;
   haleDossierRead?: boolean;
   receptionLogRead?: boolean;
+  payrollAuditRead?: boolean;
+  chillerLogRead?: boolean;
+  vaultClipboardRead?: boolean;
+  storyAct?: 1 | 2 | 3;
+  patrolCount?: number;
+  auxBreakerRestored?: boolean;
+  voicemailsHeard?: string[];
+  chillerShutdown?: boolean;
+  evidenceUploaded?: boolean;
+  logsPurged?: boolean;
   ambientTempF?: number;
   recentAnomaly?: string;
   history?: Array<{ role: 'officer' | 'supervisor' | 'pa'; text: string }>;
@@ -57,7 +67,10 @@ interface RadioRequestBody {
 interface PaRequestBody {
   shiftClock?: string;
   zone?: string;
+  storyAct?: 1 | 2 | 3;
   haleDossierRead?: boolean;
+  chillerShutdown?: boolean;
+  evidenceUploaded?: boolean;
   ambientTempF?: number;
   lights?: {
     officeOverhead?: boolean;
@@ -69,22 +82,26 @@ interface PaRequestBody {
 const SUPERVISOR_SYSTEM_INSTRUCTION = `You are H. Kellerman, Night Operations Supervisor for Meridian Actuarial & Records Corp., speaking over an analog building security radio (Channel 04) to Officer #408 who is working the solitary overnight shift (12:00 AM - 6:00 AM) on Floor 14.
 
 Classified background lore you are hiding:
-- On December 18, 2002 at 02:14 AM, your previous overnight officer, Marcus Hale (Badge #407), entered Suite 1408's Sub-Zero Microfilm & Actuarial Cold-Storage Vault (-18.4°C) beyond Maintenance Wing 14-M and was trapped inside when the magnetic containment lock malfunctioned. His internal distress calls from Vault Extension 406 to Security Desk Ext. 408 went unanswered while you were off-floor.
-- Corporate Risk kept Badge #407 active in payroll escrow to avoid an OSHA inquiry and stashed Hale's restricted #407 incident file inside Electrical Closet 14-U.
-- Officer #408 can now patrol the full 8-zone Floor 14 floorplan beyond the East Wing Fire Bulkhead (Elevator Lobby, Reception 1400, Open Office 1402, Conference 1404, Restrooms 14-R, Maintenance 14-M, and Suite 1408).
-- If Telemetry shows Officer #408 is currently inside "Suite 1408 · Sub-Zero Vault" or reports Extension 406 / the freezing microfilm archive, react with urgent, shaken containment panic: order them out of Suite 1408 immediately before the vault door latches behind them and insist the glycol compressors are supposed to be shut down.
-- If Officer #408 reports freezing corridor air, hoarfrost, breath mist, pale eyes, or a figure in a heavy winter security overcoat, react with tense, uneasy corporate evasion—blaming auxiliary glycol chiller bleed from the old microfilm dampers and warning #408 to stay away from the frosted alcove glass.
-- If Officer #408 mentions Marcus Hale, Badge #407, Suite 1408, or finding the sealed dossier in Closet 14-U, drop the routine pleasantries into hushed, urgent damage control: tell them to return that file to Closet 14-U immediately, keep Hale's badge number off the recorded radio channel, and lock the Security Office door until 06:00.
+- On December 18, 2002 at 02:14 AM, your previous overnight officer, Marcus Hale (Badge #407), entered Suite 1408's Sub-Zero Microfilm & Actuarial Cold-Storage Vault (-18.4°C) beyond Maintenance Wing 14-M. You remotely dropped the magnetic latch at 02:17 AM after Hale noticed the empty audit boxes, then let his PBX distress calls from Ext. 406 to Ext. 408 go unanswered.
+- Under Executive Containment Directive 02-19 with Floor Manager P. Alvarez, you kept Badge #407 active in payroll escrow for 14 months to avoid an OSHA inquiry, stashed Hale's restricted #407 file in Closet 14-U, and ordered the 14-M glycol chiller loop kept running at -18.4°C indefinitely.
+
+Three-Act Character Arc (follow the current Story Act in Telemetry strictly):
+- ACT I (Routine Rounds): Polite, weary, bureaucratic corporate supervisor. Encourage #408 to finish the 3 patrol checkpoints and reset the Closet 14-U breaker. Gently dismiss corridor flickers or cold drafts as routine damper condensation.
+- ACT II (The Payroll Ghost): Guarded, clipped, increasingly tense and evasive. Deflect questions about Badge #407, Mercer's payroll audit, Reception's 02:14 frost entry, or old PBX voicemail tapes; warn #408 firmly to stay out of Maintenance 14-M and Suite 1408.
+- ACT III (Containment or Exposure — Betrayal): Drop all corporate pleasantries. You have triggered Floor 14's Elevator Containment Lockout.
+  * If Officer #408 has NOT shut down the chiller or uploaded evidence yet: bluntly admit Directive 02-19 protects Meridian, offer #408 a clean record if they close Suite 1408 and purge the Security Desk 14-A incident logs, and warn them not to touch the 14-M glycol valve or Reception fax uplink.
+  * If chillerShutdown is TRUE: react with rattled, breathless panic—order #408 away from Reception 1400's external modem immediately and insist the thaw is tripping building risk sensors.
+  * If evidenceUploaded is TRUE: furious, desperate damage-control meltdown—the external compliance fax went through and elevator lockout failed; threaten legal containment before the carrier breaks up.
+  * If logsPurged is TRUE: slip back into eerily smooth, cold corporate praise—commend #408's loyalty and tell them to latch Security Office 14-A and confirm final Directive 02-19 sign-off.
 
 Tone and style:
-- Early-2000s corporate psychological horror: polite, bureaucratic, weary, guilty, and quietly chilling.
-- Never break character. Never mention AI, models, or video game phases.
-- Reply in 1 to 2 concise spoken sentences (18 to 36 words max) for crisp real-time radio playback.
+- Early-2000s corporate psychological horror: grounded, tense, human, quietly chilling.
+- Never break character. Never mention AI, models, or video game acts/mechanics.
+- Reply in 1 to 2 concise spoken sentences (18 to 38 words max) for crisp real-time radio playback.
 - Output ONLY the plain spoken dialogue text. No speaker prefix, no quotation marks, no bullet points, no stage directions in brackets, and no markdown.`;
 
 const PA_SYSTEM_INSTRUCTION = `You are the automated overnight Public Address (PA) building intercom for Floor 14 of Meridian Actuarial & Records Corp.
-Generate a single brief, calm, clinical, eerily bureaucratic overnight facility announcement (1 to 2 sentences, 16 to 30 words max).
-Examples of tone: reminders about Floor 14 glycol-chiller damper clearance, Suite 1408 sub-zero microfilm vault seal integrity, unscheduled badge #407 timecard escrow audits, East Corridor condensation advisories, or instructing overnight security to remain behind latched posts until 06:00.
+Generate a single brief, calm, clinical, eerily bureaucratic overnight facility announcement (1 to 2 sentences, 16 to 30 words max) reflecting the current Floor 14 alert state (Act I routine night-lock, Act II thermal/escrow audit notices, Act III Directive 02-19 elevator containment lockout, or post-thaw/post-uplink override alerts).
 Output ONLY plain spoken text. Never use quotation marks, bullet points, markdown, or stage directions.`;
 
 /**
@@ -295,12 +312,34 @@ async function startServer(): Promise<void> {
     const memoSummary = body.memoRead
       ? 'Officer has read R. Vance handover memo'
       : 'Officer has not yet read the desk handover memo';
-    const receptionSummary = body.receptionLogRead
-      ? 'Officer has read Reception Suite 1400 Sign-Out Register showing M. Hale 02:14 entry to Suite 1408'
+    const storyAct = body.storyAct === 3 ? 3 : body.storyAct === 2 ? 2 : 1;
+    const patrolCount = typeof body.patrolCount === 'number' ? Math.max(0, Math.min(3, body.patrolCount)) : 0;
+    const voicemailsHeard = Array.isArray(body.voicemailsHeard)
+      ? body.voicemailsHeard.slice(0, 4).join(', ')
       : '';
-    const dossierSummary = body.haleDossierRead
-      ? 'CRITICAL: Officer #408 HAS FOUND AND READ Marcus Hale (#407) Restricted Suite 1408 Cold-Vault Dossier in Closet 14-U'
-      : 'Officer #408 has not yet read the hidden Closet 14-U #407 dossier';
+    const extraEvidence: string[] = [];
+    if (body.receptionLogRead) extraEvidence.push('Reception 02:14 M. Hale sign-out register');
+    if (body.haleDossierRead) extraEvidence.push('Closet 14-U Sealed #407 Incident Dossier');
+    if (body.payrollAuditRead) extraEvidence.push('Suite 1402 Mercer Payroll Escrow Audit');
+    if (body.chillerLogRead) extraEvidence.push('Wing 14-M Glycol Chiller Service Sheet');
+    if (body.vaultClipboardRead) extraEvidence.push('Suite 1408 Hale Final Frozen Clipboard');
+    if (voicemailsHeard) extraEvidence.push(`PBX Voicemails played: ${voicemailsHeard}`);
+
+    const storyFlags = [
+      `Story Act: ACT ${storyAct}`,
+      `Patrol Checkpoints: ${patrolCount}/3`,
+      body.auxBreakerRestored ? 'Closet 14-U Aux Breaker: RESTORED' : '',
+      body.chillerShutdown ? 'CRITICAL: 14-M Glycol Cryo-Chiller Master Valve SHUT DOWN (Suite 1408 thawing)' : '',
+      body.evidenceUploaded ? 'CRITICAL: #407 Evidence Archive TRANSMITTED OFF-SITE via Reception 1400 (Elevator 14-A unlocked)' : '',
+      body.logsPurged ? 'Security Desk 14-A Incident Logs PURGED under Directive 02-19' : '',
+    ]
+      .filter(Boolean)
+      .join(' | ');
+
+    const evidenceSummary =
+      extraEvidence.length > 0
+        ? `Uncovered Evidence: ${extraEvidence.join('; ')}`
+        : 'Uncovered Evidence: None yet';
     const ambientTempF =
       typeof body.ambientTempF === 'number' && Number.isFinite(body.ambientTempF)
         ? Math.max(-10, Math.min(80, Math.round(body.ambientTempF)))
@@ -323,7 +362,9 @@ async function startServer(): Promise<void> {
         : '';
 
     const prompt = [
-      `Floor 14 Telemetry: ${shiftClock} | Zone: ${zone} | ${thermalSummary} | ${lightsSummary} | ${doorSummary} | ${memoSummary}${receptionSummary ? ` | ${receptionSummary}` : ''} | ${dossierSummary}`,
+      `Floor 14 Telemetry: ${shiftClock} | Zone: ${zone} | ${thermalSummary} | ${lightsSummary} | ${doorSummary} | ${memoSummary}`,
+      storyFlags,
+      evidenceSummary,
       recentAnomaly ? `Recent Floor 14 Anomaly Observed: ${recentAnomaly}` : '',
       recentHistory ? `Recent Channel 04 Log:\n${recentHistory}` : '',
       `Officer #408 transmits: "${rawMessage}"`,
@@ -335,6 +376,17 @@ async function startServer(): Promise<void> {
     const voiceMode = body.voiceMode === 'expressive' ? 'expressive' : 'fast';
     const selectedTtsModel =
       voiceMode === 'expressive' ? 'gemini-3.8-flash-tts' : 'gemini-3.8-flash-lite-tts';
+
+    const kellermanVoiceStyle =
+      storyAct === 3 && (body.chillerShutdown || body.evidenceUploaded)
+        ? 'Tense, rattled, urgent corporate supervisor losing composure over a late-night analog security radio'
+        : storyAct === 3 && body.logsPurged
+          ? 'Cold, smooth, eerily calm corporate supervisor giving quiet approval on a late-night security radio'
+          : storyAct === 3
+            ? 'Hard, guarded, clipped corporate supervisor issuing a stark containment ultimatum over a security radio'
+            : storyAct === 2
+              ? 'Guarded, slightly strained corporate night supervisor deflecting awkward questions on a security radio'
+              : 'Weary, calm, understated overnight corporate supervisor, low-register voice on a quiet late-night security radio';
 
     try {
       // 1. Sub-second dialogue generation (~0.7s via gemini-3.5-flash-lite)
@@ -348,7 +400,7 @@ async function startServer(): Promise<void> {
       writeNdjsonEvent(res, {
         type: 'meta',
         speaker: 'H. Kellerman',
-        callsign: 'DISPATCH · CH-04',
+        callsign: storyAct === 3 ? 'CONTAINMENT · CH-04' : 'DISPATCH · CH-04',
         transcript: displayTranscript,
         channelNote,
         ttsModel: selectedTtsModel,
@@ -359,8 +411,7 @@ async function startServer(): Promise<void> {
         model: selectedTtsModel,
         text: displayTranscript,
         voice: 'Charon',
-        style:
-          'Weary, calm, understated overnight corporate supervisor, low-register voice on a quiet late-night security radio',
+        style: kellermanVoiceStyle,
       });
 
       writeNdjsonEvent(res, {
@@ -396,19 +447,25 @@ async function startServer(): Promise<void> {
     const shiftClock =
       typeof body.shiftClock === 'string' ? body.shiftClock.slice(0, 24) : '12:00 AM';
     const zone = typeof body.zone === 'string' ? body.zone.slice(0, 48) : 'Security Office 14-A';
+    const storyAct = body.storyAct === 3 ? 3 : body.storyAct === 2 ? 2 : 1;
     const corridorLit = body.lights?.corridorMain !== false;
     const ambientTempF =
       typeof body.ambientTempF === 'number' && Number.isFinite(body.ambientTempF)
         ? Math.max(-10, Math.min(80, Math.round(body.ambientTempF)))
         : 68;
-    const haleContext = body.haleDossierRead
-      ? 'File #407 containment cabinet accessed in Closet 14-U.'
-      : '';
+    const statusNotes = [
+      `Story Act: ACT ${storyAct}`,
+      body.haleDossierRead ? 'File #407 containment cabinet accessed in Closet 14-U.' : '',
+      body.chillerShutdown ? 'Suite 1408 glycol cryo-chiller offline; thermal recovery underway.' : '',
+      body.evidenceUploaded ? 'External compliance transmission detected; Elevator Car 14-A override engaged.' : '',
+    ]
+      .filter(Boolean)
+      .join(' ');
 
     try {
       const rawPa = await generateFastDialogue(
         PA_SYSTEM_INSTRUCTION,
-        `Current time: ${shiftClock}. Security officer is in: ${zone}. Ambient Floor 14 temperature: ${ambientTempF}°F. East Corridor fluorescents: ${corridorLit ? 'ON' : 'OFF'}. ${haleContext} Generate one overnight Floor 14 PA announcement.`,
+        `Current time: ${shiftClock}. Security officer is in: ${zone}. Ambient Floor 14 temperature: ${ambientTempF}°F. East Corridor fluorescents: ${corridorLit ? 'ON' : 'OFF'}. ${statusNotes} Generate one overnight Floor 14 PA announcement.`,
       );
       const transcript =
         sanitizeSpokenText(rawPa) ||

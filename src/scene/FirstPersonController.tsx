@@ -234,6 +234,16 @@ export function FirstPersonController({ isSoftwareGl }: FirstPersonControllerPro
         return;
       }
 
+      if (
+        state.mode === 'log' &&
+        (event.code === 'Escape' ||
+          ((event.code === 'KeyJ' || event.code === 'Tab') && !event.repeat))
+      ) {
+        event.preventDefault();
+        state.closeShiftLog();
+        return;
+      }
+
       if (state.mode !== 'playing') return;
 
       if (event.code === 'KeyF' && !event.repeat) {
@@ -247,6 +257,9 @@ export function FirstPersonController({ isSoftwareGl }: FirstPersonControllerPro
         }
       } else if (event.code === 'KeyR' && !event.repeat) {
         state.openRadio();
+      } else if ((event.code === 'KeyJ' || event.code === 'Tab') && !event.repeat) {
+        event.preventDefault();
+        state.openShiftLog();
       }
     };
 

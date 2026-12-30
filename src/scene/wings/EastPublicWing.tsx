@@ -1,7 +1,8 @@
 import { useMemo } from 'react';
 import { CuboidCollider, RigidBody } from '@react-three/rapier';
 import { audioEngine } from '../../services/audio';
-import { RECEPTION_LOG_MEMO } from '../../state/useGameStore';
+import { RECEPTION_LOG_MEMO, useGameStore } from '../../state/useGameStore';
+import { countCoreEvidence } from '../../story/storyData';
 import type { MemoDocument, WorldLightsState } from '../../types/game';
 import {
   ExteriorWindowModule,
@@ -24,7 +25,9 @@ import {
   MeridianPlaque,
   OfficePlanter,
   OfficeTelephone,
+  PatrolCheckpointScanner,
   ReceptionCounterModule,
+  ReceptionUplinkTerminal,
   SecurityDomeCamera,
   SwivelChair,
   VisitorSignInLogbook,
@@ -57,14 +60,37 @@ export function EastPublicWing({
   const { materials } = kit;
   const H = FLOOR_HEIGHT;
 
+  const world = useGameStore((s) => s.world);
+  const story = world.story;
+  const scanPatrolCheckpoint = useGameStore((s) => s.scanPatrolCheckpoint);
+  const uploadCoverUpEvidence = useGameStore((s) => s.uploadCoverUpEvidence);
+  const departElevatorEscape = useGameStore((s) => s.departElevatorEscape);
+
+  const canDepartElevator = story.chillerShutdown && story.evidenceUploaded;
+  const receptionScanned = story.patrolCheckpoints.includes('cp-reception');
+  const readyForUpload =
+    story.act === 3 &&
+    story.auxBreakerRestored &&
+    countCoreEvidence(world) >= 3;
+
   const handleElevatorCall = useMemo(
     () => () => {
+      if (canDepartElevator) {
+        departElevatorEscape();
+        return;
+      }
       audioEngine.playDoorLocked();
-      setStatusBanner(
-        'Elevator Cars A & B — After-hours Floor 14 keycard lockout active until 06:00 AM',
-      );
+      if (story.act === 3) {
+        setStatusBanner(
+          'Elevator Cars A & B — Service override locked by Kellerman. Shut down the 14-M chiller and transmit evidence at Reception 1400 to force Car 14-A.',
+        );
+      } else {
+        setStatusBanner(
+          'Elevator Cars A & B — After-hours Floor 14 keycard lockout active until 06:00 AM',
+        );
+      }
     },
-    [setStatusBanner],
+    [canDepartElevator, departElevatorEscape, setStatusBanner, story.act],
   );
 
   const handleStairwellLocked = useMemo(
@@ -172,6 +198,7 @@ export function EastPublicWing({
         materials={materials}
         position={[20.28, 0, 8.35]}
         rotation={[0, -Math.PI / 2, 0]}
+        canDepart={canDepartElevator}
         onPressCallButton={handleElevatorCall}
       />
 
@@ -429,6 +456,15 @@ export function EastPublicWing({
         rotation={[0, Math.PI, 0]}
         screenVariant="spreadsheet"
       />
+      <ReceptionUplinkTerminal
+        materials={materials}
+        position={[15.5, 0.765, 17.88]}
+        rotation={[0, Math.PI, 0]}
+        auxRestored={story.auxBreakerRestored}
+        isUploaded={story.evidenceUploaded}
+        readyForUpload={readyForUpload}
+        onUpload={uploadCoverUpEvidence}
+      />
       <OfficeTelephone
         materials={materials}
         id="reception-ext-400-phone"
@@ -502,6 +538,16 @@ export function EastPublicWing({
         rotation={[0, 0, 0]}
         isOn={lights.reception}
         onToggle={() => toggleLight('reception')}
+      />
+      <PatrolCheckpointScanner
+        materials={materials}
+        id="cp-reception"
+        label="Patrol Checkpoint 01 · Reception"
+        code="CP-01"
+        position={[14.34, 1.32, 13.01]}
+        rotation={[0, 0, 0]}
+        isScanned={receptionScanned}
+        onScan={() => scanPatrolCheckpoint('cp-reception')}
       />
 
       {/* Reception Fluorescent Bank (starts OFF; subtle skylight/moonlight + emergency bleed) */}

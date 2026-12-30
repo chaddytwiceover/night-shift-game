@@ -25,6 +25,7 @@ import { EastPublicWing } from './wings/EastPublicWing';
 import { WestContainmentWing } from './wings/WestContainmentWing';
 import {
   ArchiveRackModule,
+  AuxBreakerPanelProp,
   CeilingVent,
   CoffeeMug,
   CrtMonitorBank,
@@ -123,6 +124,8 @@ export function SecuritySliceEnvironment({ isSoftwareGl }: SecuritySliceEnvironm
   const utilityDoorOpen = doors.utilityDoorOpen;
   const radioPlaying = useGameStore((s) => s.radioPlaying);
   const radioLoading = useGameStore((s) => s.radioLoading);
+  const story = useGameStore((s) => s.world.story);
+  const readMemos = useGameStore((s) => s.world.readMemos);
   const toggleLight = useGameStore((s) => s.toggleLight);
   const toggleDoor = useGameStore((s) => s.toggleDoor);
   const toggleSecurityDoor = useGameStore((s) => s.toggleSecurityDoor);
@@ -132,25 +135,51 @@ export function SecuritySliceEnvironment({ isSoftwareGl }: SecuritySliceEnvironm
   const triggerPaAnnouncement = useGameStore((s) => s.triggerPaAnnouncement);
   const setStatusBanner = useGameStore((s) => s.setStatusBanner);
   const recordAnomalyObservation = useGameStore((s) => s.recordAnomalyObservation);
+  const restoreAuxBreaker = useGameStore((s) => s.restoreAuxBreaker);
+  const playPbxVoicemail = useGameStore((s) => s.playPbxVoicemail);
+  const executeCompliancePurge = useGameStore((s) => s.executeCompliancePurge);
+
+  const canPurgeCompliance = story.act === 3 && !story.endingReached;
 
   const handleInspectTerminal = useMemo(
     () => () => {
+      if (canPurgeCompliance) {
+        executeCompliancePurge();
+        return;
+      }
       audioEngine.playSwitchToggle(true);
-      setStatusBanner(
-        'Meridian SEC-OS v2.1 online — Full interactive terminal & incident logs arrive in Phase 5',
-      );
+      const cpCount = story.patrolCheckpoints.length;
+      const vmCount = story.heardVoicemails.length;
+      if (story.endingReached) {
+        setStatusBanner(
+          story.endingReached === 'expose-coverup'
+            ? 'Meridian SEC-OS — External OSHA audit packet transmitted. Floor 14 containment logs locked as evidence.'
+            : 'Meridian SEC-OS — Directive 02-19 compliance archive sealed. All Floor 14 incident logs purged.',
+        );
+      } else {
+        setStatusBanner(
+          `Meridian SEC-OS v2.1 · Act ${story.act} — Patrols ${cpCount}/3 · Aux Bus ${story.auxBreakerRestored ? 'ONLINE' : 'TRIPPED'} · Logs ${readMemos.length}/6 · PBX ${vmCount}/3. Press J for Shift Log.`,
+        );
+      }
     },
-    [setStatusBanner],
+    [
+      canPurgeCompliance,
+      executeCompliancePurge,
+      readMemos.length,
+      setStatusBanner,
+      story.act,
+      story.auxBreakerRestored,
+      story.endingReached,
+      story.heardVoicemails.length,
+      story.patrolCheckpoints.length,
+    ],
   );
 
   const handleCheckExtensionPhone = useMemo(
     () => () => {
-      audioEngine.playPhoneLineCheck();
-      setStatusBanner(
-        'Extension 408 — Brief PBX dial tone, then dead static. External trunk locked until 06:00.',
-      );
+      playPbxVoicemail('vm-408-distress');
     },
-    [setStatusBanner],
+    [playPbxVoicemail],
   );
 
   const handleInspectCopier = useMemo(
@@ -568,6 +597,16 @@ export function SecuritySliceEnvironment({ isSoftwareGl }: SecuritySliceEnvironm
         materials={materials}
         position={[1.3, 0.765, 0.35]}
         rotation={[0, -Math.PI / 2, 0]}
+        terminalLabel={
+          canPurgeCompliance
+            ? 'Meridian SEC-OS · Directive 02-19'
+            : 'Meridian SEC-OS Terminal'
+        }
+        terminalActionText={
+          canPurgeCompliance
+            ? 'Purge Incident Logs & Obey Kellerman'
+            : 'Check SEC-OS Shift Telemetry'
+        }
         onInspectTerminal={handleInspectTerminal}
       />
 
@@ -684,12 +723,12 @@ export function SecuritySliceEnvironment({ isSoftwareGl }: SecuritySliceEnvironm
         rotation={[0, -0.32, 0]}
         onRead={() => openMemo(HALE_DOSSIER_MEMO)}
       />
-      <group position={[5.6, 1.52, 2.78]}>
-        <mesh scale={[0.58, 0.84, 0.09]} geometry={kit.geo.unitBox} material={materials.darkSteel} castShadow />
-        <mesh position={[0, 0, -0.048]} scale={[0.5, 0.74, 0.014]} geometry={kit.geo.unitBox} material={materials.darkLaminate} />
-        <mesh position={[0.18, 0, -0.06]} scale={[0.025, 0.09, 0.022]} geometry={kit.geo.unitBox} material={materials.brushedAluminum} />
-        <mesh position={[0, 0.28, -0.058]} scale={[0.26, 0.05, 0.008]} geometry={kit.geo.unitBox} material={materials.hazardBeam} />
-      </group>
+      <AuxBreakerPanelProp
+        materials={materials}
+        position={[5.6, 1.52, 2.78]}
+        isRestored={story.auxBreakerRestored}
+        onRestore={restoreAuxBreaker}
+      />
 
       {/* =================================================================== */}
       {/* EAST CORRIDOR & ALCOVE DETAILS + INTERACTIVE SWITCHES               */}

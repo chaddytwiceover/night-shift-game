@@ -7,6 +7,8 @@ interface PauseSettingsModalProps {
 export function PauseSettingsModal({ onResumePlay }: PauseSettingsModalProps) {
   const settings = useGameStore((s) => s.settings);
   const lastSavedAt = useGameStore((s) => s.lastSavedAt);
+  const customModelsCount = useGameStore((s) => s.customModels.length);
+  const openModelStudio = useGameStore((s) => s.openModelStudio);
   const updateSettings = useGameStore((s) => s.updateSettings);
   const saveCurrentShift = useGameStore((s) => s.saveCurrentShift);
   const resetPlayerPosition = useGameStore((s) => s.resetPlayerPosition);
@@ -37,6 +39,18 @@ export function PauseSettingsModal({ onResumePlay }: PauseSettingsModalProps) {
             </span>
           )}
         </div>
+
+        {/* Direct launcher for Live 3D Custom Models Studio */}
+        <button
+          type="button"
+          onClick={openModelStudio}
+          className="mt-4 flex min-h-[44px] w-full items-center justify-between border border-white/15 bg-[#161B21] px-4 py-2.5 text-left text-xs font-semibold text-[#E6E8EA] transition-colors hover:border-[#D99B38] hover:text-[#D99B38]"
+        >
+          <span>Open Live Custom 3D Models Studio (.glb)</span>
+          <span className="font-mono text-[11px] text-[#9AA3AD] tabular-nums">
+            {customModelsCount > 0 ? `${customModelsCount} wired · Key M` : 'Key M'}
+          </span>
+        </button>
 
         <div className="mt-5 space-y-5">
           {/* Mouse / Touch Look Sensitivity */}

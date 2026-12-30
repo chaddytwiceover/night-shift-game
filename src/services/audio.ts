@@ -1458,6 +1458,274 @@ class ProceduralAudioEngine {
     draftGain.connect(panner);
     draft.start(now + 0.04, Math.random() * 1.1, 1.3);
   }
+
+  /**
+   * Early-2000s magnetic guard-tour checkpoint badge swipe double-beep.
+   */
+  public playCheckpointSwipe(): void {
+    if (!this.ctx || !this.masterGain) return;
+    if (this.ctx.state !== 'running') return;
+    const now = this.ctx.currentTime;
+
+    const freqs = [1480, 2093];
+    freqs.forEach((freq, idx) => {
+      if (!this.ctx || !this.masterGain) return;
+      const start = now + idx * 0.095;
+      const osc = this.ctx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, start);
+
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(0.001, start);
+      g.gain.linearRampToValueAtTime(0.09, start + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.0008, start + 0.085);
+
+      osc.connect(g);
+      g.connect(this.masterGain);
+      osc.start(start);
+      osc.stop(start + 0.092);
+    });
+  }
+
+  /**
+   * Heavy industrial auxiliary circuit breaker throw + brief ballast lock-in hum.
+   */
+  public playBreakerThrow(restored: boolean): void {
+    if (!this.ctx || !this.masterGain) return;
+    if (this.ctx.state !== 'running') return;
+    const now = this.ctx.currentTime;
+
+    const clunk = this.ctx.createOscillator();
+    clunk.type = 'triangle';
+    clunk.frequency.setValueAtTime(restored ? 210 : 145, now);
+    clunk.frequency.exponentialRampToValueAtTime(48, now + 0.085);
+
+    const clunkGain = this.ctx.createGain();
+    clunkGain.gain.setValueAtTime(0.22, now);
+    clunkGain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+
+    clunk.connect(clunkGain);
+    clunkGain.connect(this.masterGain);
+    clunk.start(now);
+    clunk.stop(now + 0.12);
+
+    if (restored) {
+      const hum = this.ctx.createOscillator();
+      hum.type = 'sawtooth';
+      hum.frequency.setValueAtTime(60, now + 0.04);
+      hum.frequency.linearRampToValueAtTime(120, now + 0.18);
+
+      const lp = this.ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = 340;
+
+      const humGain = this.ctx.createGain();
+      humGain.gain.setValueAtTime(0.001, now + 0.04);
+      humGain.gain.linearRampToValueAtTime(0.07, now + 0.12);
+      humGain.gain.exponentialRampToValueAtTime(0.0008, now + 0.65);
+
+      hum.connect(lp);
+      lp.connect(humGain);
+      humGain.connect(this.masterGain);
+      hum.start(now + 0.04);
+      hum.stop(now + 0.68);
+    }
+  }
+
+  /**
+   * Maintenance Wing 14-M Glycol Cryo-Chiller Master Valve shutdown: iron wheel turn + pressurized bleed-down.
+   */
+  public playValveShutdown(): void {
+    if (!this.ctx || !this.masterGain || !this.noiseBuffer) return;
+    if (this.ctx.state !== 'running') return;
+    const now = this.ctx.currentTime;
+
+    // Metallic valve groan
+    const groan = this.ctx.createOscillator();
+    groan.type = 'sawtooth';
+    groan.frequency.setValueAtTime(118, now);
+    groan.frequency.linearRampToValueAtTime(86, now + 0.55);
+    groan.frequency.exponentialRampToValueAtTime(42, now + 1.15);
+
+    const groanBp = this.ctx.createBiquadFilter();
+    groanBp.type = 'bandpass';
+    groanBp.frequency.value = 260;
+    groanBp.Q.value = 3.2;
+
+    const groanGain = this.ctx.createGain();
+    groanGain.gain.setValueAtTime(0.001, now);
+    groanGain.gain.linearRampToValueAtTime(0.14, now + 0.1);
+    groanGain.gain.exponentialRampToValueAtTime(0.001, now + 1.2);
+
+    groan.connect(groanBp);
+    groanBp.connect(groanGain);
+    groanGain.connect(this.masterGain);
+    groan.start(now);
+    groan.stop(now + 1.25);
+
+    // Depressurization hiss tapering down
+    const hiss = this.ctx.createBufferSource();
+    hiss.buffer = this.noiseBuffer;
+
+    const hissBp = this.ctx.createBiquadFilter();
+    hissBp.type = 'bandpass';
+    hissBp.frequency.setValueAtTime(2800, now + 0.18);
+    hissBp.frequency.exponentialRampToValueAtTime(520, now + 2.0);
+    hissBp.Q.value = 1.4;
+
+    const hissGain = this.ctx.createGain();
+    hissGain.gain.setValueAtTime(0.001, now + 0.15);
+    hissGain.gain.linearRampToValueAtTime(0.13, now + 0.35);
+    hissGain.gain.exponentialRampToValueAtTime(0.0008, now + 2.05);
+
+    hiss.connect(hissBp);
+    hissBp.connect(hissGain);
+    hissGain.connect(this.masterGain);
+    hiss.start(now + 0.15, Math.random() * 0.8, 2.0);
+  }
+
+  /**
+   * Filtered analog PBX voicemail tape cue (answering-machine beep + vintage narrowband tape hiss).
+   */
+  public playPbxVoicemailCue(variant: 'distress' | 'containment' | 'final'): void {
+    if (!this.ctx || !this.masterGain || !this.noiseBuffer) return;
+    if (this.ctx.state !== 'running') return;
+    const now = this.ctx.currentTime;
+
+    // PBX answering machine tone
+    const beep = this.ctx.createOscillator();
+    beep.type = 'sine';
+    beep.frequency.setValueAtTime(variant === 'final' ? 880 : 1046, now);
+    const beepGain = this.ctx.createGain();
+    beepGain.gain.setValueAtTime(0.001, now);
+    beepGain.gain.linearRampToValueAtTime(0.085, now + 0.01);
+    beepGain.gain.setValueAtTime(0.085, now + 0.19);
+    beepGain.gain.exponentialRampToValueAtTime(0.0008, now + 0.23);
+    beep.connect(beepGain);
+    beepGain.connect(this.masterGain);
+    beep.start(now);
+    beep.stop(now + 0.25);
+
+    // Narrowband telephone tape carrier bed (1.8s)
+    const hiss = this.ctx.createBufferSource();
+    hiss.buffer = this.noiseBuffer;
+
+    const bp = this.ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.value = variant === 'final' ? 1950 : 1350;
+    bp.Q.value = variant === 'final' ? 2.6 : 1.7;
+
+    const hissGain = this.ctx.createGain();
+    hissGain.gain.setValueAtTime(0.0008, now + 0.24);
+    hissGain.gain.linearRampToValueAtTime(variant === 'final' ? 0.068 : 0.045, now + 0.36);
+    hissGain.gain.setValueAtTime(variant === 'final' ? 0.055 : 0.036, now + 1.55);
+    hissGain.gain.exponentialRampToValueAtTime(0.0006, now + 1.95);
+
+    hiss.connect(bp);
+    bp.connect(hissGain);
+    hissGain.connect(this.masterGain);
+    hiss.start(now + 0.24, Math.random() * 0.6, 1.8);
+  }
+
+  /**
+   * Early-2000s corporate external fax/modem uplink handshake + transmission confirmation chime.
+   */
+  public playModemUplink(): void {
+    if (!this.ctx || !this.masterGain) return;
+    if (this.ctx.state !== 'running') return;
+    const now = this.ctx.currentTime;
+
+    // 2100Hz CED fax answer carrier + stepped handshake chirps
+    const steps: [number, number, number][] = [
+      [0.0, 0.22, 2100],
+      [0.24, 0.12, 1650],
+      [0.37, 0.12, 1850],
+      [0.5, 0.16, 1280],
+      [0.68, 0.22, 1980],
+    ];
+    for (const [offset, dur, freq] of steps) {
+      const osc = this.ctx.createOscillator();
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(freq, now + offset);
+
+      const bp = this.ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.value = freq;
+      bp.Q.value = 3.0;
+
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(0.001, now + offset);
+      g.gain.linearRampToValueAtTime(0.055, now + offset + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0008, now + offset + dur);
+
+      osc.connect(bp);
+      bp.connect(g);
+      g.connect(this.masterGain);
+      osc.start(now + offset);
+      osc.stop(now + offset + dur + 0.02);
+    }
+  }
+
+  /**
+   * Atmospheric narrative act transition swell (somber tension for Act II, urgent lockout pulse for Act III).
+   */
+  public playActTransition(act: 2 | 3): void {
+    if (!this.ctx || !this.masterGain) return;
+    if (this.ctx.state !== 'running') return;
+    const now = this.ctx.currentTime;
+
+    const freqs = act === 3 ? [55, 82.41, 116.54] : [65.41, 98.0];
+    for (const freq of freqs) {
+      const osc = this.ctx.createOscillator();
+      osc.type = act === 3 ? 'sawtooth' : 'sine';
+      osc.frequency.setValueAtTime(freq, now);
+      osc.frequency.exponentialRampToValueAtTime(freq * 0.96, now + 1.8);
+
+      const lp = this.ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = act === 3 ? 280 : 210;
+
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(0.0008, now);
+      g.gain.linearRampToValueAtTime(act === 3 ? 0.075 : 0.065, now + 0.35);
+      g.gain.exponentialRampToValueAtTime(0.0006, now + 1.9);
+
+      osc.connect(lp);
+      lp.connect(g);
+      g.connect(this.masterGain);
+      osc.start(now);
+      osc.stop(now + 1.95);
+    }
+  }
+
+  /**
+   * Warm two-tone corporate lobby elevator arrival chime when Car 14-A unlocks.
+   */
+  public playElevatorChime(): void {
+    if (!this.ctx || !this.masterGain) return;
+    if (this.ctx.state !== 'running') return;
+    const now = this.ctx.currentTime;
+
+    const notes: [number, number][] = [
+      [0, 783.99], // G5
+      [0.34, 659.25], // E5
+    ];
+    for (const [offset, freq] of notes) {
+      const osc = this.ctx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now + offset);
+
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(0.001, now + offset);
+      g.gain.linearRampToValueAtTime(0.11, now + offset + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0006, now + offset + 0.95);
+
+      osc.connect(g);
+      g.connect(this.masterGain);
+      osc.start(now + offset);
+      osc.stop(now + offset + 1.0);
+    }
+  }
 }
 
 export const audioEngine = new ProceduralAudioEngine();

@@ -6,24 +6,55 @@ import {
 } from '../scene/anomalies/anomalySignal';
 import { audioEngine, type ProgressiveVoiceStreamSession } from '../services/audio';
 import { storageService } from '../services/storage';
+import {
+  CHILLER_LOG_MEMO,
+  countCoreEvidence,
+  DEFAULT_STORY_PROGRESS,
+  getVoicemailById,
+  HALE_DOSSIER_MEMO,
+  HANDOVER_MEMO,
+  isAct1Complete,
+  isAct2Complete,
+  PATROL_CHECKPOINTS,
+  PAYROLL_AUDIT_MEMO,
+  RECEPTION_LOG_MEMO,
+  VAULT_CLIPBOARD_MEMO,
+} from '../story/storyData';
 import type {
   ActiveSubtitle,
+  ClueId,
   GameMode,
   InteractablePrompt,
   MemoDocument,
+  PatrolCheckpointId,
   PerfMetrics,
   PlayerSettings,
   PlayerTransformState,
   RadioLogEntry,
   SaveSnapshot,
   SoundSurface,
+  StoryProgressState,
+  StoryTimelineEntry,
   TeleportRequest,
+  VoicemailId,
   WorldDoorsState,
   WorldLightsState,
   WorldState,
   ZoneId,
 } from '../types/game';
 import { detectWebGLCapabilities } from '../utils/webgl';
+
+export {
+  ALL_STORY_MEMOS,
+  CHILLER_LOG_MEMO,
+  HALE_DOSSIER_MEMO,
+  HANDOVER_MEMO,
+  PATROL_CHECKPOINTS,
+  PAYROLL_AUDIT_MEMO,
+  PBX_VOICEMAILS,
+  RECEPTION_LOG_MEMO,
+  VAULT_CLIPBOARD_MEMO,
+} from '../story/storyData';
 
 export const SPAWN_POSITION: [number, number, number] = [-0.65, 0.92, 1.35];
 export const SPAWN_YAW = -0.72; // Facing northeast toward security desk, observation glass & door
@@ -52,6 +83,16 @@ export const DEFAULT_SETTINGS: PlayerSettings = {
   radioVoiceMode: 'fast',
 };
 
+function cloneDefaultStory(): StoryProgressState {
+  return {
+    ...DEFAULT_STORY_PROGRESS,
+    patrolCheckpoints: [],
+    heardVoicemails: [],
+    inspectedClues: [],
+    timeline: DEFAULT_STORY_PROGRESS.timeline.map((entry) => ({ ...entry })),
+  };
+}
+
 export const DEFAULT_WORLD: WorldState = {
   lights: {
     officeOverhead: true,
@@ -78,54 +119,7 @@ export const DEFAULT_WORLD: WorldState = {
     vault1408DoorOpen: false,
   },
   readMemos: [],
-};
-
-export const HANDOVER_MEMO: MemoDocument = {
-  id: 'memo-shift-handover',
-  documentCode: 'MARC-F14-OPS-0408',
-  title: 'Night Operations Handover — Floor 14',
-  from: 'R. Vance (Second Shift Security)',
-  to: 'Officer #408 (Overnight Relief)',
-  date: 'Tuesday, 11:48 PM',
-  paragraphs: [
-    'All day staff cleared the floor by 7:15 PM. Maintenance left an overhead ductwork support rig hanging in the East Corridor while replacing a damper near the stairwell bulkhead—duck beneath it if you head down the hall.',
-    'The middle fluorescent ballast in the East Corridor has been humming and cycling since last week. Facilities tagged it low priority, so use the wall switch outside the security door or rely on your flashlight if it gets on your nerves.',
-    'Use the Channel 04 dispatch radio on the desk (or press R) to check in with Night Supervisor H. Kellerman. Keep the Security Office door latched when seated, and push through the far East Bulkhead to sweep Reception, Open Office 1402, Conference 1404, Restrooms, and Maintenance Wing 14-M.',
-  ],
-  footerNote: 'MERIDIAN ACTUARIAL & RECORDS CORP. · INTERNAL FACILITIES MEMORANDUM · FLOOR 14',
-};
-
-export const HALE_DOSSIER_MEMO: MemoDocument = {
-  id: 'memo-hale-dossier-407',
-  documentCode: 'MARC-HR-CONF-0407',
-  title: 'Sealed Incident File — Officer M. Hale (#407)',
-  from: 'Internal Risk & Facilities Containment',
-  to: 'H. Kellerman (Night Operations Supervisor)',
-  date: 'December 19, 2002 — RESTRICTED',
-  paragraphs: [
-    'At 02:14 AM on December 18, 2002, Night Security Officer Marcus Hale (Badge #407) entered Suite 1408’s Sub-Zero Microfilm & Actuarial Cold-Storage Vault (-18.4°C) to inspect a tripped glycol-chiller pressure alarm. At 02:17 AM, the vault’s magnetic time-lock dropped ahead of schedule and failed to release on manual keycard override.',
-    'PBX switchboard logs confirm three unanswered internal calls from Vault Extension 406 to Security Desk Extension 408 between 02:23 AM and 02:41 AM while Night Dispatch operated off-floor. Auxiliary cryo-compressors continued running at full load until engineering unlocked the vestibule at 06:30 AM.',
-    'Per Executive Containment Directive 02-19, Suite 1408 has been plated behind the East Wing fire bulkhead, and Badge #407 remains active in payroll escrow to defer external OSHA filing. Secure Hale’s recovered winter overcoat inventory tag, laminated ID lanyard, and this jacket inside Electrical Closet 14-U.',
-    'SUPERVISOR ADDENDUM (H. Kellerman): Relief Officer #408 is not to be briefed on Suite 1408 or Marcus Hale. If #408 reports sudden corridor hoarfrost, breath mist, or sub-freezing drafts near the frosted alcove glass, log it strictly as auxiliary glycol damper condensation.',
-  ],
-  footerNote:
-    'MERIDIAN ACTUARIAL & RECORDS CORP. · SUITE 1408 CONTAINMENT RECORD · DO NOT DUPLICATE',
-};
-
-export const RECEPTION_LOG_MEMO: MemoDocument = {
-  id: 'memo-reception-visitor-log',
-  documentCode: 'MARC-F14-REC-LOG',
-  title: 'Floor 14 Reception — Evening Sign-Out Register',
-  from: 'Suite 1400 Front Desk',
-  to: 'Overnight Security Audit',
-  date: 'Tuesday Evening — Active Sheet',
-  paragraphs: [
-    '06:42 PM — D. Mercer (Actuarial Claims, Suite 1402) — Signed Out. Elevator Car 14-A.',
-    '07:04 PM — E. Sato (Records Compliance, Suite 1404) — Signed Out. Conference Room lights switched off; glass doors latched.',
-    '07:15 PM — P. Alvarez (Floor Manager, Suite 1400) — Final Day Staff Departure. East Wing Fire Bulkhead unlocked for overnight patrol sweep; elevators placed on night-lock.',
-    '02:14 AM — [Ink heavily blurred by damp frost ring] M. HALE (#407) — Destination: SUITE 1408 CHILLER CHECK — Sign-Out Time: [BLANK].',
-  ],
-  footerNote: 'MERIDIAN ACTUARIAL & RECORDS CORP. · FLOOR 14 VISITOR & AFTER-HOURS REGISTER',
+  story: cloneDefaultStory(),
 };
 
 export function formatShiftClock(shiftMinutes: number): string {
@@ -207,12 +201,23 @@ interface GameStore {
   toggleUtilityDoor: () => void;
   openMemo: (memo: MemoDocument) => void;
   closeMemo: () => void;
+  openShiftLog: () => void;
+  closeShiftLog: () => void;
   openRadio: () => void;
   closeRadio: () => void;
   sendRadioTransmission: (message: string) => Promise<void>;
   triggerPaAnnouncement: () => Promise<void>;
   replayRadioEntry: (entry: RadioLogEntry) => Promise<void>;
   stopRadioPlayback: () => void;
+  scanPatrolCheckpoint: (id: PatrolCheckpointId) => void;
+  restoreAuxBreaker: () => void;
+  playPbxVoicemail: (id: VoicemailId) => void;
+  inspectStoryClue: (id: ClueId, summary: string) => void;
+  shutdownCryoChiller: () => void;
+  uploadCoverUpEvidence: () => void;
+  departElevatorEscape: () => void;
+  executeCompliancePurge: () => void;
+  continueAfterEnding: () => void;
   setActivePrompt: (prompt: InteractablePrompt | null) => void;
   setStatusBanner: (message: string | null) => void;
   recordAnomalyObservation: (note: string) => void;
@@ -235,6 +240,125 @@ interface GameStore {
 let statusBannerTimer: number | null = null;
 let settingsSaveTimer: number | null = null;
 let subtitleClearTimer: number | null = null;
+let voicemailTimers: number[] = [];
+
+function clearVoicemailTimers(): void {
+  for (const id of voicemailTimers) {
+    window.clearTimeout(id);
+  }
+  voicemailTimers = [];
+}
+
+function appendTimeline(
+  story: StoryProgressState,
+  text: string,
+  timestamp: string,
+  actOverride?: 1 | 2 | 3,
+): StoryTimelineEntry[] {
+  const act = actOverride ?? story.act;
+  if (story.timeline.some((entry) => entry.text === text)) {
+    return story.timeline;
+  }
+  return [
+    ...story.timeline,
+    {
+      id: `tl-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      act,
+      timestamp,
+      text,
+    },
+  ].slice(-28);
+}
+
+/**
+ * Strictly sequential Act progression gate:
+ * - Act 1 -> Act 2 requires ALL Act 1 tasks (Handover Memo, 3/3 Patrol Checkpoints,
+ *   14-U Auxiliary Breaker restored, and >= 1 initial #407 lead).
+ * - Act 2 -> Act 3 is ONLY evaluated while already in Act 2, and requires >= 3 #407 leads
+ *   PLUS physical inspection inside Suite 1408 (Ext. 406 or Hale's Frozen Clipboard).
+ */
+function advanceStoryActIfReady(
+  get: () => GameStore,
+  set: (
+    partial:
+      | Partial<GameStore>
+      | ((state: GameStore) => Partial<GameStore>),
+  ) => void,
+): boolean {
+  const st = get();
+  const currentAct = st.world.story.act;
+
+  if (currentAct === 1 && isAct1Complete(st.world)) {
+    const nextMins = Math.max(livePlayerTelemetry.shiftMinutes, 90);
+    livePlayerTelemetry.shiftMinutes = nextMins;
+    audioEngine.playActTransition(2);
+    const ts = formatShiftClock(nextMins);
+    set((s) => ({
+      shiftMinutes: nextMins,
+      world: {
+        ...s.world,
+        story: {
+          ...s.world.story,
+          act: 2,
+          kellermanAlertUnread: true,
+          kellermanAlertNote: 'Act II · Maintenance 14-M unlocked — Confront Kellerman (Press R)',
+          timeline: appendTimeline(
+            s.world.story,
+            'ACT II — Completed Act I patrol rounds & 14-U breaker; Maintenance Wing 14-M magnetic latch unlocked. Investigate the #407 cover-up.',
+            ts,
+            2,
+          ),
+        },
+      },
+    }));
+    get().setStatusBanner(
+      'ACT II · The Payroll Ghost — Maintenance Wing 14-M unlocked (Press J for Shift Log)',
+    );
+    return true;
+  }
+
+  if (currentAct === 2 && isAct2Complete(st.world)) {
+    const nextMins = Math.max(livePlayerTelemetry.shiftMinutes, 210);
+    livePlayerTelemetry.shiftMinutes = nextMins;
+    audioEngine.playActTransition(3);
+    const ts = formatShiftClock(nextMins);
+    set((s) => ({
+      shiftMinutes: nextMins,
+      radioLog: [
+        ...s.radioLog,
+        {
+          id: `pa-lockout-${Date.now()}`,
+          role: 'pa' as const,
+          speaker: 'Meridian Building PA',
+          text: 'Attention Floor 14. Directive 02-19 containment lockout engaged. Elevator Cars A and B locked until Security Office 14-A confirms log clearance.',
+          timestamp: ts,
+          channelNote: 'Directive 02-19 Lockout',
+        },
+      ].slice(-14),
+      world: {
+        ...s.world,
+        story: {
+          ...s.world.story,
+          act: 3,
+          kellermanAlertUnread: true,
+          kellermanAlertNote: 'Priority Override · Kellerman locked down Floor 14 (Press R)',
+          timeline: appendTimeline(
+            s.world.story,
+            'ACT III — Directive 02-19 containment lockout triggered across Floor 14. Shut down the 14-M chiller to expose the cover-up, or obey Kellerman at Desk 14-A.',
+            ts,
+            3,
+          ),
+        },
+      },
+    }));
+    get().setStatusBanner(
+      'ACT III · Containment Lockout — Press R for Kellerman or J for Shift Log',
+    );
+    return true;
+  }
+
+  return false;
+}
 
 interface StreamVoiceEvent {
   type: 'meta' | 'audio' | 'done' | 'error';
@@ -334,6 +458,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
     lights: { ...DEFAULT_WORLD.lights },
     doors: { ...DEFAULT_WORLD.doors },
     readMemos: [],
+    story: cloneDefaultStory(),
   },
   activePrompt: null,
   activeMemo: null,
@@ -398,6 +523,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
 
   startNewShift: () => {
     const { settings } = get();
+    clearVoicemailTimers();
     resetHallwayAnomalySignal();
     audioEngine.unlockAndStart(settings.masterVolume);
     audioEngine.setAmbientActive(true, true);
@@ -412,6 +538,8 @@ export const useGameStore = create<GameStore>((set, get) => ({
       shiftMinutes: 0,
       activeMemo: null,
       activePrompt: null,
+      activeSubtitle: null,
+      radioLog: [],
       radioError: null,
       recentAnomaly: null,
       player: {
@@ -430,6 +558,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
         lights: { ...DEFAULT_WORLD.lights },
         doors: { ...DEFAULT_WORLD.doors },
         readMemos: [],
+        story: cloneDefaultStory(),
       },
       teleportRequest: {
         position: [...SPAWN_POSITION],
@@ -449,6 +578,8 @@ export const useGameStore = create<GameStore>((set, get) => ({
     }
 
     const { settings } = get();
+    clearVoicemailTimers();
+    resetHallwayAnomalySignal();
     audioEngine.unlockAndStart(settings.masterVolume);
     const lightsActive =
       snapshot.world.lights.officeOverhead || snapshot.world.lights.corridorMain;
@@ -459,6 +590,19 @@ export const useGameStore = create<GameStore>((set, get) => ({
     livePlayerTelemetry.position = [...snapshot.player.position];
     livePlayerTelemetry.yaw = snapshot.player.yaw;
     livePlayerTelemetry.pitch = snapshot.player.pitch;
+
+    const restoredStory: StoryProgressState = {
+      ...cloneDefaultStory(),
+      ...(snapshot.world.story ?? {}),
+      patrolCheckpoints: [...(snapshot.world.story?.patrolCheckpoints ?? [])],
+      heardVoicemails: [...(snapshot.world.story?.heardVoicemails ?? [])],
+      inspectedClues: [...(snapshot.world.story?.inspectedClues ?? [])],
+      timeline:
+        snapshot.world.story?.timeline && snapshot.world.story.timeline.length > 0
+          ? snapshot.world.story.timeline.map((e) => ({ ...e }))
+          : cloneDefaultStory().timeline,
+    };
+    hallwayAnomalySignal.chillerShutdown = restoredStory.chillerShutdown;
 
     set({
       mode: 'playing',
@@ -481,6 +625,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
         lights: { ...DEFAULT_WORLD.lights, ...snapshot.world.lights },
         doors: { ...DEFAULT_WORLD.doors, ...snapshot.world.doors },
         readMemos: [...(snapshot.world.readMemos ?? [])],
+        story: restoredStory,
       },
       teleportRequest: {
         position: [...snapshot.player.position],
@@ -497,7 +642,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
   saveCurrentShift: async () => {
     const { player, world } = get();
     const snapshot: SaveSnapshot = {
-      schemaVersion: 1,
+      schemaVersion: 2,
       savedAt: Date.now(),
       shiftMinutes: livePlayerTelemetry.shiftMinutes,
       player: {
@@ -511,6 +656,13 @@ export const useGameStore = create<GameStore>((set, get) => ({
         lights: { ...world.lights },
         doors: { ...world.doors },
         readMemos: [...world.readMemos],
+        story: {
+          ...world.story,
+          patrolCheckpoints: [...world.story.patrolCheckpoints],
+          heardVoicemails: [...world.story.heardVoicemails],
+          inspectedClues: [...world.story.inspectedClues],
+          timeline: world.story.timeline.map((e) => ({ ...e })),
+        },
       },
     };
 
@@ -601,13 +753,39 @@ export const useGameStore = create<GameStore>((set, get) => ({
   },
 
   toggleDoor: (doorKey) => {
-    const nextOpen = !get().world.doors[doorKey];
+    const state = get();
+    const currentlyOpen = state.world.doors[doorKey];
+
+    // Gate Maintenance Wing 14-M entry behind Act I completion (Act II+)
+    if (doorKey === 'maintenanceDoorOpen' && !currentlyOpen && state.world.story.act < 2) {
+      audioEngine.playDoorLocked();
+      get().setStatusBanner(
+        'Maintenance Wing 14-M — Magnetic fire latch locked. Finish Act I patrol scans (3/3), handover memo, and 14-U breaker first.',
+      );
+      return;
+    }
+
+    // Gate Suite 1408 Sub-Zero Vault entry behind Act II + 3 corroborating #407 evidence leads
+    if (doorKey === 'vault1408DoorOpen' && !currentlyOpen) {
+      const core = countCoreEvidence(state.world);
+      if (state.world.story.act < 2 || core < 3) {
+        audioEngine.playDoorLocked();
+        get().setStatusBanner(
+          state.world.story.act < 2
+            ? 'Suite 1408 Cold Vault — Complete Act I routine rounds before overriding vault access.'
+            : `Suite 1408 Cold Vault — Time-lock seal active. Compile 3 corroborating #407 evidence leads (${core}/3) to override.`,
+        );
+        return;
+      }
+    }
+
+    const nextOpen = !currentlyOpen;
     audioEngine.playDoorOperate(nextOpen);
-    set((state) => ({
+    set((s) => ({
       world: {
-        ...state.world,
+        ...s.world,
         doors: {
-          ...state.world.doors,
+          ...s.world.doors,
           [doorKey]: nextOpen,
         },
       },
@@ -627,24 +805,54 @@ export const useGameStore = create<GameStore>((set, get) => ({
     if (document.pointerLockElement) {
       document.exitPointerLock();
     }
-    set((state) => ({
-      mode: 'inspecting',
-      pointerLocked: false,
-      activeMemo: memo,
-      activePrompt: null,
-      world: {
-        ...state.world,
-        readMemos: state.world.readMemos.includes(memo.id)
-          ? state.world.readMemos
-          : [...state.world.readMemos, memo.id],
-      },
-    }));
+    const clockText = formatShiftClock(get().shiftMinutes);
+    set((state) => {
+      const alreadyRead = state.world.readMemos.includes(memo.id);
+      const nextReadMemos = alreadyRead ? state.world.readMemos : [...state.world.readMemos, memo.id];
+      const nextTimeline = alreadyRead
+        ? state.world.story.timeline
+        : appendTimeline(state.world.story, `Recovered document: ${memo.title}`, clockText);
+      return {
+        mode: 'inspecting',
+        pointerLocked: false,
+        activeMemo: memo,
+        activePrompt: null,
+        world: {
+          ...state.world,
+          readMemos: nextReadMemos,
+          story: {
+            ...state.world.story,
+            timeline: nextTimeline,
+          },
+        },
+      };
+    });
   },
 
   closeMemo: () => {
     audioEngine.playPaperRustle();
     set({
       activeMemo: null,
+      mode: 'playing',
+    });
+    advanceStoryActIfReady(get, set);
+  },
+
+  openShiftLog: () => {
+    audioEngine.playPaperRustle();
+    if (document.pointerLockElement) {
+      document.exitPointerLock();
+    }
+    set({
+      mode: 'log',
+      pointerLocked: false,
+      activePrompt: null,
+    });
+  },
+
+  closeShiftLog: () => {
+    audioEngine.playPaperRustle();
+    set({
       mode: 'playing',
     });
   },
@@ -655,15 +863,418 @@ export const useGameStore = create<GameStore>((set, get) => ({
     if (document.pointerLockElement) {
       document.exitPointerLock();
     }
-    set({
+    set((state) => ({
       mode: 'radio',
       pointerLocked: false,
       activePrompt: null,
       radioError: null,
-    });
+      world: {
+        ...state.world,
+        story: {
+          ...state.world.story,
+          kellermanAlertUnread: false,
+        },
+      },
+    }));
   },
 
   closeRadio: () => {
+    set({
+      mode: 'playing',
+    });
+  },
+
+  scanPatrolCheckpoint: (id) => {
+    const state = get();
+    const meta = PATROL_CHECKPOINTS.find((c) => c.id === id);
+    if (!meta) return;
+
+    audioEngine.unlockAndStart(state.settings.masterVolume);
+    audioEngine.playCheckpointSwipe();
+
+    if (state.world.story.patrolCheckpoints.includes(id)) {
+      get().setStatusBanner(`${meta.code} (${meta.zoneLabel}) — Already logged this shift`);
+      return;
+    }
+
+    const clockText = formatShiftClock(state.shiftMinutes);
+    const nextCheckpoints: PatrolCheckpointId[] = [...state.world.story.patrolCheckpoints, id];
+    set((s) => ({
+      world: {
+        ...s.world,
+        story: {
+          ...s.world.story,
+          patrolCheckpoints: nextCheckpoints,
+          timeline: appendTimeline(
+            s.world.story,
+            `Scanned guard-tour checkpoint ${meta.code} (${meta.zoneLabel}).`,
+            clockText,
+          ),
+        },
+      },
+    }));
+
+    if (!advanceStoryActIfReady(get, set)) {
+      get().setStatusBanner(
+        `${meta.code} Scanned (${nextCheckpoints.length}/3) — ${meta.zoneLabel}`,
+      );
+    }
+  },
+
+  restoreAuxBreaker: () => {
+    const state = get();
+    audioEngine.unlockAndStart(state.settings.masterVolume);
+
+    if (state.world.story.auxBreakerRestored) {
+      audioEngine.playBreakerThrow(true);
+      get().setStatusBanner('Auxiliary Floor Breaker (14-U) — Circuit locked nominal');
+      return;
+    }
+
+    audioEngine.playBreakerThrow(true);
+    const clockText = formatShiftClock(state.shiftMinutes);
+    set((s) => ({
+      world: {
+        ...s.world,
+        lights: {
+          ...s.world.lights,
+          corridorMain: true,
+          corridorEnd: true,
+          reception: true,
+        },
+        story: {
+          ...s.world.story,
+          auxBreakerRestored: true,
+          timeline: appendTimeline(
+            s.world.story,
+            'Restored Auxiliary Floor Breaker inside Electrical Closet 14-U; East Wing lighting stabilized.',
+            clockText,
+          ),
+        },
+      },
+    }));
+    if (!advanceStoryActIfReady(get, set)) {
+      get().setStatusBanner(
+        'Auxiliary Breaker Restored — East Corridor & Reception circuits stabilized',
+      );
+    }
+  },
+
+  playPbxVoicemail: (id) => {
+    const vm = getVoicemailById(id);
+    const state = get();
+    audioEngine.unlockAndStart(state.settings.masterVolume);
+    clearVoicemailTimers();
+
+    const variant =
+      id === 'vm-406-final' ? 'final' : id === 'vm-404-containment' ? 'containment' : 'distress';
+    audioEngine.playPbxVoicemailCue(variant);
+    if (id === 'vm-406-final') {
+      audioEngine.playShadowDreadSting(0.8, 0);
+    }
+
+    const clockText = formatShiftClock(state.shiftMinutes);
+    const alreadyHeard = state.world.story.heardVoicemails.includes(id);
+    const nextHeard: VoicemailId[] = alreadyHeard
+      ? state.world.story.heardVoicemails
+      : [...state.world.story.heardVoicemails, id];
+
+    set((s) => ({
+      world: {
+        ...s.world,
+        story: {
+          ...s.world.story,
+          heardVoicemails: nextHeard,
+          timeline: alreadyHeard
+            ? s.world.story.timeline
+            : appendTimeline(
+                s.world.story,
+                `Recovered PBX recording (${vm.extension}): ${vm.title}`,
+                clockText,
+              ),
+        },
+      },
+      activeSubtitle: {
+        speaker: vm.speaker,
+        callsign: vm.callsign,
+        text: vm.lines[0],
+      },
+    }));
+
+    // Step through each line of the voicemail cleanly on the HUD subtitle bar
+    vm.lines.slice(1).forEach((line, idx) => {
+      const timerId = window.setTimeout(() => {
+        set({
+          activeSubtitle: {
+            speaker: vm.speaker,
+            callsign: vm.callsign,
+            text: line,
+          },
+        });
+      }, (idx + 1) * 4200);
+      voicemailTimers.push(timerId);
+    });
+
+    const clearId = window.setTimeout(() => {
+      set({ activeSubtitle: null });
+    }, vm.lines.length * 4200 + 800);
+    voicemailTimers.push(clearId);
+
+    if (!advanceStoryActIfReady(get, set) && !alreadyHeard) {
+      get().setStatusBanner(
+        `PBX Voicemail Logged (${vm.extension}) — Transcript saved in Shift Log (J)`,
+      );
+    }
+  },
+
+  inspectStoryClue: (id, summary) => {
+    const state = get();
+    const clockText = formatShiftClock(state.shiftMinutes);
+    const already = state.world.story.inspectedClues.includes(id);
+    if (!already) {
+      set((s) => ({
+        world: {
+          ...s.world,
+          story: {
+            ...s.world.story,
+            inspectedClues: [...s.world.story.inspectedClues, id],
+            timeline: appendTimeline(s.world.story, summary, clockText),
+          },
+        },
+      }));
+    }
+    get().setStatusBanner(summary);
+  },
+
+  shutdownCryoChiller: () => {
+    const state = get();
+    audioEngine.unlockAndStart(state.settings.masterVolume);
+
+    if (state.world.story.act < 3) {
+      audioEngine.playDoorLocked();
+      get().setStatusBanner(
+        'Suite 1408 Glycol Chiller Master Valve — Handwheel padlocked under Supervisor seal until Act III.',
+      );
+      return;
+    }
+
+    if (state.world.story.chillerShutdown) {
+      get().setStatusBanner('14-M Glycol Cryo-Chiller Master Valve — Depressurized & Offline');
+      return;
+    }
+
+    audioEngine.playValveShutdown();
+    hallwayAnomalySignal.chillerShutdown = true;
+    const clockText = formatShiftClock(state.shiftMinutes);
+
+    set((s) => ({
+      world: {
+        ...s.world,
+        story: {
+          ...s.world.story,
+          chillerShutdown: true,
+          kellermanAlertUnread: true,
+          kellermanAlertNote: 'Urgent Ch. 04 · Kellerman reacting to 14-M chiller shutdown',
+          timeline: appendTimeline(
+            s.world.story,
+            'Shut off the Maintenance 14-M Glycol Cryo-Chiller Master Valve — Suite 1408 is thawing.',
+            clockText,
+            3,
+          ),
+        },
+      },
+    }));
+
+    get().setStatusBanner(
+      'Cryo-Chiller Offline — Floor 14 thawing. Transmit #407 evidence from Reception 1400 Uplink!',
+    );
+  },
+
+  uploadCoverUpEvidence: () => {
+    const state = get();
+    audioEngine.unlockAndStart(state.settings.masterVolume);
+
+    if (state.world.story.evidenceUploaded) {
+      get().setStatusBanner(
+        'External Compliance Transmission Complete — Proceed to Elevator Car 14-A to depart',
+      );
+      return;
+    }
+
+    if (state.world.story.act < 3) {
+      audioEngine.playPrinterCheck();
+      get().setStatusBanner(
+        'Reception 1400 External Uplink — Gather #407 evidence across Floor 14 before transmitting',
+      );
+      return;
+    }
+
+    if (!state.world.story.chillerShutdown) {
+      audioEngine.playPrinterCheck();
+      get().setStatusBanner(
+        'Thermal Lockout Interlock — Shut down the 14-M Glycol Cryo-Chiller Valve first to clear line',
+      );
+      return;
+    }
+
+    audioEngine.playModemUplink();
+    window.setTimeout(() => {
+      audioEngine.playElevatorChime();
+    }, 950);
+
+    const clockText = formatShiftClock(state.shiftMinutes);
+    set((s) => ({
+      world: {
+        ...s.world,
+        story: {
+          ...s.world.story,
+          evidenceUploaded: true,
+          kellermanAlertUnread: true,
+          kellermanAlertNote: 'Carrier Lost · Kellerman panicked over external OSHA upload',
+          timeline: appendTimeline(
+            s.world.story,
+            'Transmitted #407 Dossier, Payroll Audit & PBX tapes off-site from Reception 1400 — Elevator Car 14-A unlocked!',
+            clockText,
+            3,
+          ),
+        },
+      },
+    }));
+
+    get().setStatusBanner(
+      'Evidence Transmitted Off-Site! Elevator Car 14-A emergency override unlocked — Head to Elevator Lobby',
+    );
+  },
+
+  departElevatorEscape: () => {
+    const state = get();
+    audioEngine.unlockAndStart(state.settings.masterVolume);
+
+    if (!state.world.story.evidenceUploaded) {
+      audioEngine.playSwitchToggle(false);
+      get().setStatusBanner(
+        state.world.story.act === 3
+          ? 'Elevator Car 14-A — Locked under Directive 02-19. Shut down 14-M chiller & transmit evidence from Reception 1400.'
+          : 'Elevator Car 14-A — Overnight night-lock active until 06:00 AM.',
+      );
+      return;
+    }
+
+    clearVoicemailTimers();
+    audioEngine.playElevatorChime();
+    if (document.pointerLockElement) {
+      document.exitPointerLock();
+    }
+    const clockText = '05:54 AM';
+    set((s) => ({
+      mode: 'ending',
+      pointerLocked: false,
+      activePrompt: null,
+      activeSubtitle: null,
+      world: {
+        ...s.world,
+        story: {
+          ...s.world.story,
+          endingReached: 'expose-coverup',
+          timeline: appendTimeline(
+            s.world.story,
+            'Departed Floor 14 aboard Elevator Car 14-A as Marcus Hale (#407) was finally signed out.',
+            clockText,
+            3,
+          ),
+        },
+      },
+    }));
+  },
+
+  executeCompliancePurge: () => {
+    const state = get();
+    audioEngine.unlockAndStart(state.settings.masterVolume);
+
+    if (state.world.story.act < 3) {
+      audioEngine.playPrinterCheck();
+      get().setStatusBanner(
+        'Security Desk Terminal (14-A) — Normal patrol buffer active. Complete Floor 14 sweep first.',
+      );
+      return;
+    }
+
+    if (state.world.story.evidenceUploaded) {
+      audioEngine.playSwitchToggle(false);
+      get().setStatusBanner(
+        'Security Desk Terminal — External transmission already sent. Proceed to Elevator Car 14-A.',
+      );
+      return;
+    }
+
+    if (!state.world.story.logsPurged) {
+      audioEngine.playBreakerThrow(false);
+      const clockText = formatShiftClock(state.shiftMinutes);
+      set((s) => ({
+        world: {
+          ...s.world,
+          story: {
+            ...s.world.story,
+            logsPurged: true,
+            kellermanAlertUnread: true,
+            kellermanAlertNote: 'Ch. 04 · Kellerman awaiting final Directive 02-19 confirmation',
+            timeline: appendTimeline(
+              s.world.story,
+              'Purged Floor 14 PBX recordings and anomaly buffer at Security Desk 14-A under Directive 02-19.',
+              clockText,
+              3,
+            ),
+          },
+        },
+      }));
+      get().setStatusBanner(
+        state.world.doors.vault1408DoorOpen
+          ? 'Logs Purged — Close Suite 1408 Vault Door, then interact again to sign off Directive 02-19'
+          : 'Logs Purged — Interact with Security Desk Terminal again to confirm Directive 02-19 Sign-Off',
+      );
+      return;
+    }
+
+    if (state.world.doors.vault1408DoorOpen) {
+      audioEngine.playSwitchToggle(false);
+      get().setStatusBanner(
+        'Directive 02-19 Incomplete — Suite 1408 Vault Door is still open! Close it before signing off.',
+      );
+      return;
+    }
+
+    clearVoicemailTimers();
+    audioEngine.playActTransition(3);
+    if (document.pointerLockElement) {
+      document.exitPointerLock();
+    }
+    const clockText = '06:00 AM';
+    set((s) => ({
+      mode: 'ending',
+      pointerLocked: false,
+      activePrompt: null,
+      activeSubtitle: null,
+      world: {
+        ...s.world,
+        doors: {
+          ...s.world.doors,
+          securityDoorOpen: false,
+        },
+        story: {
+          ...s.world.story,
+          endingReached: 'obey-kellerman',
+          timeline: appendTimeline(
+            s.world.story,
+            'Confirmed Directive 02-19 compliance at Security Office 14-A. Accepted permanent overnight post.',
+            clockText,
+            3,
+          ),
+        },
+      },
+    }));
+  },
+
+  continueAfterEnding: () => {
     set({
       mode: 'playing',
     });
@@ -752,6 +1363,16 @@ export const useGameStore = create<GameStore>((set, get) => ({
           memoRead: state.world.readMemos.includes(HANDOVER_MEMO.id),
           haleDossierRead: state.world.readMemos.includes(HALE_DOSSIER_MEMO.id),
           receptionLogRead: state.world.readMemos.includes(RECEPTION_LOG_MEMO.id),
+          payrollAuditRead: state.world.readMemos.includes(PAYROLL_AUDIT_MEMO.id),
+          chillerLogRead: state.world.readMemos.includes(CHILLER_LOG_MEMO.id),
+          vaultClipboardRead: state.world.readMemos.includes(VAULT_CLIPBOARD_MEMO.id),
+          storyAct: state.world.story.act,
+          patrolCount: state.world.story.patrolCheckpoints.length,
+          auxBreakerRestored: state.world.story.auxBreakerRestored,
+          voicemailsHeard: state.world.story.heardVoicemails,
+          chillerShutdown: state.world.story.chillerShutdown,
+          evidenceUploaded: state.world.story.evidenceUploaded,
+          logsPurged: state.world.story.logsPurged,
           ambientTempF: Math.round(hallwayAnomalySignal.ambientTempF),
           recentAnomaly: state.recentAnomaly ?? undefined,
           history: state.radioLog.slice(-3).map((e) => ({
@@ -847,7 +1468,10 @@ export const useGameStore = create<GameStore>((set, get) => ({
           shiftClock: clockText,
           zone: formatZoneLabel(state.player.currentZone),
           lights: state.world.lights,
+          storyAct: state.world.story.act,
           haleDossierRead: state.world.readMemos.includes(HALE_DOSSIER_MEMO.id),
+          chillerShutdown: state.world.story.chillerShutdown,
+          evidenceUploaded: state.world.story.evidenceUploaded,
           ambientTempF: Math.round(hallwayAnomalySignal.ambientTempF),
         }),
       });

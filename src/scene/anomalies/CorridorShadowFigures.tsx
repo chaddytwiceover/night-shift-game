@@ -1048,8 +1048,8 @@ function ShiftingCorridorWatcher() {
     const root = rootRef.current;
     if (!root || mode !== 'playing') return;
 
-    // Yield immediately whenever the sudden East Wing entity flicker event takes over the corridor
-    if (hallwayAnomalySignal.entityFlickerActive) {
+    // Yield immediately whenever the sudden East Wing entity flicker event takes over or chiller is shut down
+    if (hallwayAnomalySignal.entityFlickerActive || hallwayAnomalySignal.chillerShutdown) {
       if (fsm.phase !== 'dormant') {
         fsm.phase = 'dormant';
         fsm.timer = 0;
@@ -1793,40 +1793,50 @@ function CorridorThermalController() {
     const cam = state.camera;
 
     // Spatial thermal field: Suite 1408 sub-zero archive vault + open vault door bleed into 14-M
-    const vaultOpen = useGameStore.getState().world.doors.vault1408DoorOpen;
+    const storeState = useGameStore.getState();
+    const vaultOpen = storeState.world.doors.vault1408DoorOpen;
+    const isThawed = hallwayAnomalySignal.chillerShutdown || storeState.world.story.chillerShutdown;
+    if (isThawed && !hallwayAnomalySignal.chillerShutdown) {
+      hallwayAnomalySignal.chillerShutdown = true;
+    }
+
     let vaultChill = 0;
-    if (cam.position.x < 0.85 && cam.position.z > 15.85) {
-      // Directly inside Suite 1408 Sub-Zero Microfilm Vault
-      vaultChill = 0.98;
-    } else if (cam.position.x < 0.85 && cam.position.z > 10.0) {
-      // Inside Maintenance Wing 14-M: cold draft intensifies dramatically if vault door is open
-      const vaultDoorDist = Math.hypot(cam.position.x - -3.4, cam.position.z - 15.9);
-      const maxBleed = vaultOpen ? 0.62 : 0.28;
-      vaultChill = THREE.MathUtils.clamp(1 - vaultDoorDist / 5.8, 0, 1) * maxBleed;
+    if (!isThawed) {
+      if (cam.position.x < 0.85 && cam.position.z > 15.85) {
+        // Directly inside Suite 1408 Sub-Zero Microfilm Vault
+        vaultChill = 0.98;
+      } else if (cam.position.x < 0.85 && cam.position.z > 10.0) {
+        // Inside Maintenance Wing 14-M: cold draft intensifies dramatically if vault door is open
+        const vaultDoorDist = Math.hypot(cam.position.x - -3.4, cam.position.z - 15.9);
+        const maxBleed = vaultOpen ? 0.62 : 0.28;
+        vaultChill = THREE.MathUtils.clamp(1 - vaultDoorDist / 5.8, 0, 1) * maxBleed;
+      }
     }
     hallwayAnomalySignal.vault1408Chill = vaultChill;
 
-    // Slight passive cold draft near the East Bulkhead threshold
+    // Slight passive cold draft near the East Bulkhead threshold (clears when chiller shuts down)
     const bulkheadDist = Math.hypot(cam.position.x - 17.2, cam.position.z - 5.5);
-    const bulkheadDraft = THREE.MathUtils.clamp(1 - bulkheadDist / 4.0, 0, 1) * 0.2;
+    const bulkheadDraft = isThawed ? 0 : THREE.MathUtils.clamp(1 - bulkheadDist / 4.0, 0, 1) * 0.2;
 
-    const rawChill = THREE.MathUtils.clamp(
-      Math.max(
-        hallwayAnomalySignal.watcherChill,
-        hallwayAnomalySignal.vestibuleChill,
-        hallwayAnomalySignal.sweepChill,
-        hallwayAnomalySignal.entityFlickerChill,
-        vaultChill,
-        bulkheadDraft,
-      ),
-      0,
-      1,
-    );
+    const rawChill = isThawed
+      ? 0.02
+      : THREE.MathUtils.clamp(
+          Math.max(
+            hallwayAnomalySignal.watcherChill,
+            hallwayAnomalySignal.vestibuleChill,
+            hallwayAnomalySignal.sweepChill,
+            hallwayAnomalySignal.entityFlickerChill,
+            vaultChill,
+            bulkheadDraft,
+          ),
+          0,
+          1,
+        );
 
     hallwayAnomalySignal.chillIntensity = THREE.MathUtils.damp(
       hallwayAnomalySignal.chillIntensity,
       rawChill,
-      3.4,
+      isThawed ? 1.8 : 3.4,
       delta,
     );
 
@@ -2176,6 +2186,11 @@ function EastWingEntityFlickerEvent() {
         8,
         delta,
       );
+
+      if (hallwayAnomalySignal.chillerShutdown) {
+        fsm.corridorDwell = 0;
+        return;
+      }
 
       const inEastCorridor =
         (camX >= 4.2 && camX <= 18.4 && camZ >= -2.5 && camZ <= 0.65) ||

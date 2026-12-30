@@ -9,6 +9,7 @@ import {
   SHARED_PLANE,
   noopRaycast,
 } from '../../three/sharedPropAssets';
+import { CustomGlbModelRenderer, useCustomSlotModel } from './CustomGlbModels';
 
 const _rackDummy = new THREE.Object3D();
 const _rackColor = new THREE.Color();
@@ -800,6 +801,20 @@ export function WaterCoolerModule({
   rotation = [0, 0, 0],
   withCollider = true,
 }: FurnitureBaseProps) {
+  const customCooler = useCustomSlotModel('water-cooler');
+  if (customCooler) {
+    return (
+      <group position={position} rotation={rotation}>
+        <CustomGlbModelRenderer record={customCooler} positionOverride={[0, 0, 0]} rotationYOverride={0} />
+        {withCollider && (
+          <RigidBody type="fixed" colliders={false}>
+            <CuboidCollider args={[0.2, 0.7, 0.2]} position={[0, 0.7, 0]} />
+          </RigidBody>
+        )}
+      </group>
+    );
+  }
+
   return (
     <group position={position} rotation={rotation}>
       {/* Floor base plinth */}

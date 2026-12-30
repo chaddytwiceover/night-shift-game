@@ -2,11 +2,14 @@ import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'rea
 import * as THREE from 'three';
 import { Canvas } from '@react-three/fiber';
 import { Physics } from '@react-three/rapier';
+import { CustomModelsDrawer } from './components/CustomModelsDrawer';
+import { EndingOverlay } from './components/EndingOverlay';
 import { GameHud } from './components/GameHud';
 import { MemoModal } from './components/MemoModal';
 import { PauseSettingsModal } from './components/PauseSettingsModal';
 import { PerfOverlay } from './components/PerfOverlay';
 import { RadioModal } from './components/RadioModal';
+import { ShiftLogModal } from './components/ShiftLogModal';
 import { TitleOverlay } from './components/TitleOverlay';
 import { TouchControls } from './components/TouchControls';
 import { WebGLErrorBoundary } from './components/WebGLErrorBoundary';
@@ -133,8 +136,11 @@ export default function App() {
 
         {mode === 'title' && <TitleOverlay onEnterPlay={requestPointerLock} />}
         {mode === 'paused' && <PauseSettingsModal onResumePlay={requestPointerLock} />}
+        {mode === 'models' && <CustomModelsDrawer onResumePlay={requestPointerLock} />}
         {mode === 'inspecting' && <MemoModal onCloseReturnToPlay={requestPointerLock} />}
         {mode === 'radio' && <RadioModal onCloseReturnToPlay={requestPointerLock} />}
+        {mode === 'log' && <ShiftLogModal onCloseReturnToPlay={requestPointerLock} />}
+        {mode === 'ending' && <EndingOverlay onContinueExploring={requestPointerLock} />}
 
         {contextLost && (
           <div className="fixed inset-0 z-40 flex items-center justify-center bg-[#080A0C]/95 p-6 text-[#E6E8EA]">

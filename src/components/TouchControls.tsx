@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
-import { ArrowDownToLine, Flashlight, Hand, Pause, Radio, Zap } from 'lucide-react';
+import { ArrowDownToLine, ClipboardList, Flashlight, Hand, Pause, Radio, Zap } from 'lucide-react';
 import { resetTouchInput, touchInput } from '../input/touchInput';
 import { useGameStore } from '../state/useGameStore';
 
@@ -23,6 +23,7 @@ export function TouchControls() {
   const activePrompt = useGameStore((s) => s.activePrompt);
   const toggleFlashlight = useGameStore((s) => s.toggleFlashlight);
   const openRadio = useGameStore((s) => s.openRadio);
+  const openShiftLog = useGameStore((s) => s.openShiftLog);
   const setMode = useGameStore((s) => s.setMode);
 
   const [sprintOn, setSprintOn] = useState(false);
@@ -266,6 +267,16 @@ export function TouchControls() {
 
       {/* Top-right compact mobile utility actions (>= 44x44px hitboxes) */}
       <div className="safe-top-right pointer-events-auto fixed top-4 right-4 z-20 flex items-center gap-2">
+        <button
+          type="button"
+          onClick={openShiftLog}
+          className="touch-control-zone flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 border border-white/18 bg-[#101418]/88 px-3 text-xs font-medium text-[#E6E8EA] active:bg-[#1D242C]"
+          aria-label="Open Shift Log"
+        >
+          <ClipboardList className="h-4 w-4 text-[#79BFE8]" />
+          <span className="hidden sm:inline">Log</span>
+        </button>
+
         <button
           type="button"
           onClick={openRadio}

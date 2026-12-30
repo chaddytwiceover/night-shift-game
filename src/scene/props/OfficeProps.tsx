@@ -23,6 +23,7 @@ import {
 } from '../../three/sharedPropAssets';
 import { hallwayAnomalySignal } from '../anomalies/anomalySignal';
 import type { InteractableUserData } from '../FirstPersonController';
+import { CustomGlbModelRenderer, useCustomSlotModel } from './CustomGlbModels';
 
 // Immortal specialized tapered/open-ended prop geometries shared across all instances
 const CRT_NECK_GEO = new THREE.CylinderGeometry(0.055, 0.075, 0.06, 12);
@@ -45,6 +46,18 @@ interface PropBaseProps {
 }
 
 export function SecurityDesk({ materials, position = [0, 0, 0], rotation = [0, 0, 0] }: PropBaseProps) {
+  const customDesk = useCustomSlotModel('security-desk');
+  if (customDesk) {
+    return (
+      <group position={position} rotation={rotation}>
+        <CustomGlbModelRenderer record={customDesk} positionOverride={[0, 0, 0]} rotationYOverride={0} />
+        <RigidBody type="fixed" colliders={false}>
+          <CuboidCollider args={[1.05, 0.38, 0.42]} position={[0, 0.38, 0]} />
+        </RigidBody>
+      </group>
+    );
+  }
+
   return (
     <group position={position} rotation={rotation}>
       {/* Main desktop slab (2.1m x 0.84m at y=0.75) */}
@@ -148,6 +161,8 @@ export function SecurityDesk({ materials, position = [0, 0, 0], rotation = [0, 0
 
 interface CrtBankProps extends PropBaseProps {
   onInspectTerminal: () => void;
+  terminalLabel?: string;
+  terminalActionText?: string;
 }
 
 export function CrtMonitorBank({
@@ -155,19 +170,36 @@ export function CrtMonitorBank({
   position = [0, 0, 0],
   rotation = [0, 0, 0],
   onInspectTerminal,
+  terminalLabel = 'Meridian SEC-OS Terminal',
+  terminalActionText = 'Inspect Console Status',
 }: CrtBankProps) {
+  const customCrt = useCustomSlotModel('crt-monitor');
   const interactable = useMemo<InteractableUserData>(
     () => ({
       id: 'security-terminal-preview',
       getPrompt: () => ({
         id: 'security-terminal-preview',
-        label: 'Meridian SEC-OS Terminal',
-        actionText: 'Inspect Console Status',
+        label: terminalLabel,
+        actionText: terminalActionText,
       }),
       onInteract: onInspectTerminal,
     }),
-    [onInspectTerminal],
+    [onInspectTerminal, terminalLabel, terminalActionText],
   );
+
+  if (customCrt) {
+    return (
+      <group position={position} rotation={rotation} userData={{ interactable }}>
+        <CustomGlbModelRenderer record={customCrt} positionOverride={[0, 0, 0]} rotationYOverride={0} />
+        <mesh
+          position={[0, 0.24, 0.04]}
+          scale={[1.15, 0.44, 0.56]}
+          geometry={SHARED_BOX}
+          material={SHARED_HIT_PROXY_MAT}
+        />
+      </group>
+    );
+  }
 
   const renderCrt = (
     key: string,
@@ -273,6 +305,7 @@ export function DispatchRadioUnit({
   isTransmitting,
   onUseRadio,
 }: RadioUnitProps) {
+  const customRadio = useCustomSlotModel('dispatch-radio');
   const interactable = useMemo<InteractableUserData>(
     () => ({
       id: 'dispatch-radio-unit',
@@ -286,6 +319,20 @@ export function DispatchRadioUnit({
     }),
     [onUseRadio],
   );
+
+  if (customRadio) {
+    return (
+      <group position={position} rotation={rotation} userData={{ interactable }}>
+        <CustomGlbModelRenderer record={customRadio} positionOverride={[0, 0, 0]} rotationYOverride={0} />
+        <mesh
+          position={[0, 0.14, 0]}
+          scale={[0.36, 0.28, 0.28]}
+          geometry={SHARED_BOX}
+          material={SHARED_HIT_PROXY_MAT}
+        />
+      </group>
+    );
+  }
 
   return (
     <group position={position} rotation={rotation} userData={{ interactable }}>
@@ -371,6 +418,7 @@ export function DeskLamp({
   isOn,
   onToggle,
 }: DeskLampProps) {
+  const customLamp = useCustomSlotModel('desk-lamp');
   const interactable = useMemo<InteractableUserData>(
     () => ({
       id: 'office-desk-lamp',
@@ -383,6 +431,29 @@ export function DeskLamp({
     }),
     [isOn, onToggle],
   );
+
+  if (customLamp) {
+    return (
+      <group position={position} rotation={rotation} userData={{ interactable }}>
+        <CustomGlbModelRenderer record={customLamp} positionOverride={[0, 0, 0]} rotationYOverride={0} />
+        <mesh
+          position={[0, 0.24, 0]}
+          scale={[0.3, 0.48, 0.3]}
+          geometry={SHARED_BOX}
+          material={SHARED_HIT_PROXY_MAT}
+        />
+        {isOn && (
+          <pointLight
+            position={[0, 0.32, 0.14]}
+            color="#ffcb85"
+            intensity={2.4}
+            distance={4.8}
+            decay={2}
+          />
+        )}
+      </group>
+    );
+  }
 
   return (
     <group position={position} rotation={rotation} userData={{ interactable }}>
@@ -435,6 +506,18 @@ export function DeskLamp({
 }
 
 export function SwivelChair({ materials, position = [0, 0, 0], rotation = [0, 0, 0] }: PropBaseProps) {
+  const customChair = useCustomSlotModel('swivel-chair');
+  if (customChair) {
+    return (
+      <group position={position} rotation={rotation}>
+        <CustomGlbModelRenderer record={customChair} positionOverride={[0, 0, 0]} rotationYOverride={0} />
+        <RigidBody type="fixed" colliders={false}>
+          <CuboidCollider args={[0.3, 0.48, 0.3]} position={[0, 0.48, 0]} />
+        </RigidBody>
+      </group>
+    );
+  }
+
   return (
     <group position={position} rotation={rotation}>
       {/* 5-star caster legs */}
@@ -522,6 +605,18 @@ export function SwivelChair({ materials, position = [0, 0, 0], rotation = [0, 0,
 }
 
 export function FilingCabinet({ materials, position = [0, 0, 0], rotation = [0, 0, 0] }: PropBaseProps) {
+  const customCabinet = useCustomSlotModel('filing-cabinet');
+  if (customCabinet) {
+    return (
+      <group position={position} rotation={rotation}>
+        <CustomGlbModelRenderer record={customCabinet} positionOverride={[0, 0, 0]} rotationYOverride={0} />
+        <RigidBody type="fixed" colliders={false}>
+          <CuboidCollider args={[0.24, 0.66, 0.31]} position={[0, 0.66, 0]} />
+        </RigidBody>
+      </group>
+    );
+  }
+
   return (
     <group position={position} rotation={rotation}>
       <mesh
@@ -1098,6 +1193,18 @@ export function Wastebasket({ materials, position = [0, 0, 0] }: PropBaseProps) 
 }
 
 export function OfficePlanter({ materials, position = [0, 0, 0] }: PropBaseProps) {
+  const customPlanter = useCustomSlotModel('office-planter');
+  if (customPlanter) {
+    return (
+      <group position={position}>
+        <CustomGlbModelRenderer record={customPlanter} positionOverride={[0, 0, 0]} rotationYOverride={0} />
+        <RigidBody type="fixed" colliders={false}>
+          <CuboidCollider args={[0.23, 0.62, 0.23]} position={[0, 0.62, 0]} />
+        </RigidBody>
+      </group>
+    );
+  }
+
   return (
     <group position={position}>
       {/* Brushed dark square corporate planter box */}

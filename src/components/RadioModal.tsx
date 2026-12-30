@@ -11,13 +11,17 @@ import {
 } from 'lucide-react';
 import { hallwayAnomalySignal } from '../scene/anomalies/anomalySignal';
 import {
+  CHILLER_LOG_MEMO,
   formatShiftClock,
   formatZoneLabel,
   HALE_DOSSIER_MEMO,
   HANDOVER_MEMO,
+  PAYROLL_AUDIT_MEMO,
   RECEPTION_LOG_MEMO,
   useGameStore,
+  VAULT_CLIPBOARD_MEMO,
 } from '../state/useGameStore';
+import { getActLabel } from '../story/storyData';
 import type { ZoneId } from '../types/game';
 
 interface RadioModalProps {
@@ -150,6 +154,7 @@ export function RadioModal({ onCloseReturnToPlay }: RadioModalProps) {
   const radioLog = useGameStore((s) => s.radioLog);
   const recentAnomaly = useGameStore((s) => s.recentAnomaly);
   const readMemos = useGameStore((s) => s.world.readMemos);
+  const story = useGameStore((s) => s.world.story);
   const updateSettings = useGameStore((s) => s.updateSettings);
   const sendRadioTransmission = useGameStore((s) => s.sendRadioTransmission);
   const triggerPaAnnouncement = useGameStore((s) => s.triggerPaAnnouncement);
@@ -160,6 +165,11 @@ export function RadioModal({ onCloseReturnToPlay }: RadioModalProps) {
   const hasReadHandover = readMemos.includes(HANDOVER_MEMO.id);
   const hasReadHaleDossier = readMemos.includes(HALE_DOSSIER_MEMO.id);
   const hasReadReceptionLog = readMemos.includes(RECEPTION_LOG_MEMO.id);
+  const hasReadPayrollAudit = readMemos.includes(PAYROLL_AUDIT_MEMO.id);
+  const hasReadChillerLog = readMemos.includes(CHILLER_LOG_MEMO.id);
+  const hasReadVaultClipboard = readMemos.includes(VAULT_CLIPBOARD_MEMO.id);
+  const heard404 = story.heardVoicemails.includes('vm-404-containment');
+  const heard406 = story.heardVoicemails.includes('vm-406-final');
   const feltSubZeroDrop = hallwayAnomalySignal.ambientTempF < 54;
   const zoneLabel = formatZoneLabel(currentZone);
 
@@ -175,6 +185,63 @@ export function RadioModal({ onCloseReturnToPlay }: RadioModalProps) {
 
   const supervisorReports = useMemo<SupervisorReportOption[]>(() => {
     const reports: SupervisorReportOption[] = [];
+
+    if (story.act === 3 && !story.endingReached) {
+      if (story.chillerShutdown) {
+        reports.push({
+          id: 'act3-chiller-off',
+          tag: 'Alert',
+          title: 'Report 14-M Chiller Shut Down',
+          transmission:
+            'I shut down the Suite 1408 glycol chiller, Kellerman. The vault is thawing and I’m sending everything out from Reception.',
+        });
+      } else {
+        reports.push({
+          id: 'act3-confront-lockout',
+          tag: 'Alert',
+          title: 'Confront Directive 02-19 Lockout',
+          transmission:
+            'You locked the elevators and left Marcus Hale in Suite 1408 on purpose. Explain Directive 02-19 right now.',
+        });
+      }
+      reports.push({
+        id: 'act3-comply-terms',
+        tag: 'Evidence',
+        title: 'Ask About Compliance Sign-Off',
+        transmission:
+          'If I purge the Floor 14 incident logs at Security Desk 14-A like you ordered, do I walk out at 06:00 AM?',
+      });
+    }
+
+    if (heard406 || hasReadVaultClipboard) {
+      reports.push({
+        id: 'evidence-vault-406',
+        tag: 'Evidence',
+        title: 'Confront Suite 1408 Final Call',
+        transmission:
+          'I listened to Marcus Hale’s final Ext. 406 call inside Suite 1408. You remotely dropped the magnetic latch from Dispatch.',
+      });
+    }
+
+    if (hasReadPayrollAudit) {
+      reports.push({
+        id: 'evidence-payroll-audit',
+        tag: 'Evidence',
+        title: 'Question #407 Payroll Escrow',
+        transmission:
+          'D. Mercer’s audit in Suite 1402 shows you’ve been signing off 40 hours a week for Badge #407 for fourteen months.',
+      });
+    }
+
+    if (hasReadChillerLog || heard404) {
+      reports.push({
+        id: 'evidence-chiller-override',
+        tag: 'Evidence',
+        title: 'Challenge Chiller & Ext. 404 Tape',
+        transmission:
+          'Maintenance work orders and the Conference 1404 bridge tape prove the 1408 lockout wasn’t an accident—you kept the cryo loop running.',
+      });
+    }
 
     if (currentZone === 'cold-archive-1408') {
       reports.push({
@@ -224,7 +291,7 @@ export function RadioModal({ onCloseReturnToPlay }: RadioModalProps) {
       });
     }
 
-    if (hasReadHandover) {
+    if (hasReadHandover && story.act === 1) {
       reports.push({
         id: 'evidence-handover-memo',
         tag: 'Evidence',
@@ -240,18 +307,27 @@ export function RadioModal({ onCloseReturnToPlay }: RadioModalProps) {
       id: 'routine-checkin',
       tag: 'Routine',
       title: 'Routine Shift Check-In',
-      transmission: `Routine check-in from ${zoneLabel}. All clear on Floor 14 so far.`,
+      transmission: `Routine check-in from ${zoneLabel}. Patrol checkpoints logged: ${story.patrolCheckpoints.length}/3.`,
     });
 
-    return reports.slice(0, 5);
+    return reports.slice(0, 6);
   }, [
     bulkheadDoorOpen,
     currentZone,
     feltSubZeroDrop,
+    hasReadChillerLog,
     hasReadHaleDossier,
     hasReadHandover,
+    hasReadPayrollAudit,
     hasReadReceptionLog,
+    hasReadVaultClipboard,
+    heard404,
+    heard406,
     recentAnomaly,
+    story.act,
+    story.chillerShutdown,
+    story.endingReached,
+    story.patrolCheckpoints.length,
     zoneLabel,
   ]);
 
@@ -320,7 +396,7 @@ export function RadioModal({ onCloseReturnToPlay }: RadioModalProps) {
                 Dispatch Radio · Channel 04
               </h2>
               <p className="truncate font-mono text-[11px] text-[#9AA3AD] tabular-nums sm:text-xs">
-                Supervisor H. Kellerman · {zoneLabel} · {formatShiftClock(shiftMinutes)}
+                Supervisor H. Kellerman · {getActLabel(story.act)} · {formatShiftClock(shiftMinutes)}
               </p>
             </div>
           </div>

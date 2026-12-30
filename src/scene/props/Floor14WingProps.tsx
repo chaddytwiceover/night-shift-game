@@ -153,6 +153,7 @@ export interface ElevatorBankModuleProps {
   materials: MaterialLibrary;
   position: [number, number, number];
   rotation?: [number, number, number];
+  canDepart?: boolean;
   onPressCallButton: () => void;
 }
 
@@ -165,6 +166,7 @@ export function ElevatorBankModule({
   materials,
   position,
   rotation = [0, 0, 0],
+  canDepart = false,
   onPressCallButton,
 }: ElevatorBankModuleProps) {
   const { floor14Mat, upBtnMat, downBtnMat } = useMemo(() => {
@@ -178,17 +180,17 @@ export function ElevatorBankModule({
       ctx.strokeStyle = '#3d4750';
       ctx.lineWidth = 4;
       ctx.strokeRect(4, 4, 152, 56);
-      ctx.fillStyle = '#e89d3c';
+      ctx.fillStyle = canDepart ? '#5ed996' : '#e89d3c';
       ctx.font = '700 34px "IBM Plex Mono", monospace';
       ctx.textAlign = 'center';
-      ctx.fillText('14  —', 80, 44);
+      ctx.fillText(canDepart ? '14  ▼' : '14  —', 80, 44);
     }
     const tex = new THREE.CanvasTexture(c);
     tex.colorSpace = THREE.SRGBColorSpace;
     const indicatorMat = new THREE.MeshStandardMaterial({
       map: tex,
       emissiveMap: tex,
-      emissive: new THREE.Color('#e89d3c'),
+      emissive: new THREE.Color(canDepart ? '#5ed996' : '#e89d3c'),
       emissiveIntensity: 1.15,
       roughness: 0.28,
       metalness: 0.15,
@@ -199,13 +201,13 @@ export function ElevatorBankModule({
       metalness: 0.6,
     });
     const downMat = new THREE.MeshStandardMaterial({
-      color: '#d99b38',
-      emissive: new THREE.Color('#c94a3f'),
-      emissiveIntensity: 0.95,
+      color: canDepart ? '#5ed996' : '#d99b38',
+      emissive: new THREE.Color(canDepart ? '#3bb578' : '#c94a3f'),
+      emissiveIntensity: canDepart ? 1.35 : 0.95,
       roughness: 0.3,
     });
     return { floor14Mat: indicatorMat, upBtnMat: upMat, downBtnMat: downMat };
-  }, []);
+  }, [canDepart]);
 
   useEffect(() => {
     return () => {
@@ -221,12 +223,14 @@ export function ElevatorBankModule({
       id: 'elevator-call-panel',
       getPrompt: () => ({
         id: 'elevator-call-panel',
-        label: 'Passenger Elevator Bank (Cars A & B)',
-        actionText: 'Press Hall Call Button',
+        label: canDepart
+          ? 'Elevator Car 14-A — Service Override Active'
+          : 'Passenger Elevator Bank (Cars A & B)',
+        actionText: canDepart ? 'Board Car 14-A & Depart Floor 14' : 'Press Hall Call Button',
       }),
       onInteract: onPressCallButton,
     }),
-    [onPressCallButton],
+    [canDepart, onPressCallButton],
   );
 
   return (

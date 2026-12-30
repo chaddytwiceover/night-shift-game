@@ -14,6 +14,7 @@ import {
   noopRaycast,
 } from '../../three/sharedPropAssets';
 import type { InteractableUserData } from '../FirstPersonController';
+import { CustomGlbModelRenderer, useCustomSlotModel } from './CustomGlbModels';
 
 const MONITOR_NECK_GEO = new THREE.CylinderGeometry(0.05, 0.07, 0.05, 12);
 
@@ -314,6 +315,7 @@ export function OfficeTelephone({
   lineActive = false,
   onInteract,
 }: OfficeTelephoneProps) {
+  const customPhone = useCustomSlotModel('office-phone');
   const interactable = useMemo<InteractableUserData | undefined>(() => {
     if (!onInteract) return undefined;
     return {
@@ -326,6 +328,26 @@ export function OfficeTelephone({
       onInteract,
     };
   }, [extensionLabel, id, onInteract]);
+
+  if (customPhone) {
+    return (
+      <group
+        position={position}
+        rotation={rotation}
+        userData={interactable ? { interactable } : undefined}
+      >
+        <CustomGlbModelRenderer record={customPhone} positionOverride={[0, 0, 0]} rotationYOverride={0} />
+        {onInteract && (
+          <mesh
+            position={[0, 0.08, 0]}
+            scale={[0.28, 0.18, 0.28]}
+            geometry={SHARED_BOX}
+            material={SHARED_HIT_PROXY_MAT}
+          />
+        )}
+      </group>
+    );
+  }
 
   const partRaycast = onInteract ? undefined : noopRaycast;
 
@@ -446,6 +468,7 @@ export function OfficePrinterCopier({
   onInteract,
   withCollider = true,
 }: OfficePrinterCopierProps) {
+  const customCopier = useCustomSlotModel('office-copier');
   const interactable = useMemo<InteractableUserData | undefined>(() => {
     if (!onInteract) return undefined;
     return {
@@ -458,6 +481,31 @@ export function OfficePrinterCopier({
       onInteract,
     };
   }, [id, label, onInteract]);
+
+  if (customCopier) {
+    return (
+      <group
+        position={position}
+        rotation={rotation}
+        userData={interactable ? { interactable } : undefined}
+      >
+        <CustomGlbModelRenderer record={customCopier} positionOverride={[0, 0, 0]} rotationYOverride={0} />
+        {onInteract && (
+          <mesh
+            position={[0, 0.54, 0]}
+            scale={[0.72, 1.08, 0.66]}
+            geometry={SHARED_BOX}
+            material={SHARED_HIT_PROXY_MAT}
+          />
+        )}
+        {withCollider && (
+          <RigidBody type="fixed" colliders={false}>
+            <CuboidCollider args={[0.36, 0.54, 0.33]} position={[0, 0.54, 0]} />
+          </RigidBody>
+        )}
+      </group>
+    );
+  }
 
   const bodyRaycast = onInteract ? undefined : noopRaycast;
 

@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { audioEngine } from '../../services/audio';
+import { PAYROLL_AUDIT_MEMO, useGameStore } from '../../state/useGameStore';
 import type { WorldDoorsState, WorldLightsState } from '../../types/game';
 import {
   ExteriorWindowModule,
@@ -29,8 +30,10 @@ import {
   OfficePlanter,
   OfficePrinterCopier,
   OfficeTelephone,
+  PatrolCheckpointScanner,
   RestroomFixturesModule,
   SecurityDomeCamera,
+  StoryDocumentProp,
   SwivelChair,
   WallClock,
   WallLightSwitch,
@@ -96,6 +99,16 @@ export function CentralOfficeWing({
   const { materials } = kit;
   const H = FLOOR_HEIGHT;
 
+  const patrolCheckpoints = useGameStore((s) => s.world.story.patrolCheckpoints);
+  const readMemos = useGameStore((s) => s.world.readMemos);
+  const scanPatrolCheckpoint = useGameStore((s) => s.scanPatrolCheckpoint);
+  const playPbxVoicemail = useGameStore((s) => s.playPbxVoicemail);
+  const openMemo = useGameStore((s) => s.openMemo);
+
+  const openOfficeScanned = patrolCheckpoints.includes('cp-open-office');
+  const conferenceScanned = patrolCheckpoints.includes('cp-conference');
+  const payrollAuditCollected = readMemos.includes(PAYROLL_AUDIT_MEMO.id);
+
   const handleOpenOfficeCopier = useMemo(
     () => () => {
       audioEngine.playPrinterCheck();
@@ -108,12 +121,9 @@ export function CentralOfficeWing({
 
   const handleConferencePhone = useMemo(
     () => () => {
-      audioEngine.playPhoneLineCheck();
-      setStatusBanner(
-        'Suite 1404 Conference Line (Ext. 404) — Faint cold line hum; conference bridge idle.',
-      );
+      playPbxVoicemail('vm-404-containment');
     },
-    [setStatusBanner],
+    [playPbxVoicemail],
   );
 
   return (
@@ -149,6 +159,16 @@ export function CentralOfficeWing({
         code="1404"
         width={0.68}
         height={0.22}
+      />
+      <PatrolCheckpointScanner
+        materials={materials}
+        id="cp-conference"
+        label="Patrol Checkpoint 03 · Conference 1404"
+        code="CP-03"
+        position={[6.08, 1.32, 10.21]}
+        rotation={[0, 0, 0]}
+        isScanned={conferenceScanned}
+        onScan={() => scanPatrolCheckpoint('cp-conference')}
       />
       <WallSignagePlaque
         materials={materials}
@@ -427,6 +447,19 @@ export function CentralOfficeWing({
         height={0.24}
       />
 
+      {/* Payroll Discrepancy Audit Folder on Analyst D. Mercer's Bay C Desk */}
+      <StoryDocumentProp
+        materials={materials}
+        id={PAYROLL_AUDIT_MEMO.id}
+        label="Actuarial Payroll Audit Folder (Bay C)"
+        actionText="Inspect Payroll Audit Memo"
+        variant="audit"
+        position={[9.02, 0.765, 16.58]}
+        rotation={[0, Math.PI + 0.14, 0]}
+        isCollected={payrollAuditCollected}
+        onRead={() => openMemo(PAYROLL_AUDIT_MEMO)}
+      />
+
       {/* Dual Open Office Wall Light Switches (North & South fluorescent banks) */}
       <WallLightSwitch
         materials={materials}
@@ -445,6 +478,16 @@ export function CentralOfficeWing({
         rotation={[0, 0, 0]}
         isOn={lights.openOfficeSouth}
         onToggle={() => toggleLight('openOfficeSouth')}
+      />
+      <PatrolCheckpointScanner
+        materials={materials}
+        id="cp-open-office"
+        label="Patrol Checkpoint 02 · Open Office 1402"
+        code="CP-02"
+        position={[11.9, 1.32, 13.01]}
+        rotation={[0, 0, 0]}
+        isScanned={openOfficeScanned}
+        onScan={() => scanPatrolCheckpoint('cp-open-office')}
       />
 
       {/* Open Office North (ON by default) & South (OFF by default) Fluorescent Banks */}

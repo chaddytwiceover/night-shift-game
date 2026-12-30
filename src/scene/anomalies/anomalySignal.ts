@@ -33,6 +33,8 @@ export interface HallwayAnomalySignal {
   flashlightInterference: number;
   /** Restrained psychological tension pulse (0..1) for subtle FOV tighten & micro-tremor. */
   cameraTensionPulse: number;
+  /** True once Officer #408 shuts down the 14-M Glycol Cryo-Chiller Master Valve (thaws Floor 14). */
+  chillerShutdown: boolean;
 }
 
 export const hallwayAnomalySignal: HallwayAnomalySignal = {
@@ -52,6 +54,7 @@ export const hallwayAnomalySignal: HallwayAnomalySignal = {
   entityFlickerLightOverride: -1,
   flashlightInterference: 1,
   cameraTensionPulse: 0,
+  chillerShutdown: false,
 };
 
 export function resetHallwayAnomalySignal(): void {
@@ -71,4 +74,5 @@ export function resetHallwayAnomalySignal(): void {
   hallwayAnomalySignal.entityFlickerLightOverride = -1;
   hallwayAnomalySignal.flashlightInterference = 1;
   hallwayAnomalySignal.cameraTensionPulse = 0;
+  hallwayAnomalySignal.chillerShutdown = false;
 }
