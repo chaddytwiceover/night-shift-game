@@ -391,6 +391,24 @@ async function fetchLiveVoice(url: string, init: RequestInit): Promise<Response>
   }
 }
 
+/** Reads the next chunk, failing if the server goes silent partway through a reply. */
+async function readWithTimeout(
+  reader: ReadableStreamDefaultReader<Uint8Array<ArrayBuffer>>,
+): Promise<ReadableStreamReadResult<Uint8Array<ArrayBuffer>>> {
+  let timer = 0;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = window.setTimeout(() => {
+      reject(new Error('Voice stream stalled.'));
+      void reader.cancel().catch(() => {});
+    }, LIVE_VOICE_TIMEOUT_MS);
+  });
+  try {
+    return await Promise.race([reader.read(), timeout]);
+  } finally {
+    window.clearTimeout(timer);
+  }
+}
+
 /** Treats a stream that closed without any dialogue as a failed transmission. */
 function requireVoiceEntry(entryId: string): void {
   if (!useGameStore.getState().radioLog.some((e) => e.id === entryId)) {
@@ -482,7 +500,7 @@ async function consumeVoiceNdjsonStream(
   };
 
   while (true) {
-    const { value, done } = await reader.read();
+    const { value, done } = await readWithTimeout(reader);
     if (done) break;
     buffer += decoder.decode(value, { stream: true });
     let newlineIdx = buffer.indexOf('\n');
