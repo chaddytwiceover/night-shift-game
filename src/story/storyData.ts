@@ -21,6 +21,7 @@ export const DEFAULT_STORY_PROGRESS: StoryProgressState = {
   kellermanAlertUnread: false,
   kellermanAlertNote: null,
   endingReached: null,
+  corridorEncounterSeen: false,
   timeline: [
     {
       id: 'tl-shift-start',

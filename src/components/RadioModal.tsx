@@ -522,7 +522,7 @@ export function RadioModal({ onCloseReturnToPlay }: RadioModalProps) {
 
           {radioLoading && (
             <div className="border border-[#D99B38]/25 bg-[#151A1F] px-3.5 py-2.5 font-mono text-xs text-[#D99B38]">
-              Receiving carrier — synthesizing spoken dispatch transmission...
+              Receiving carrier — waiting for dispatch...
             </div>
           )}
 

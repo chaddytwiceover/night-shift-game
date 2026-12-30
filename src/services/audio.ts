@@ -405,6 +405,36 @@ class ProceduralAudioEngine {
     }
   }
 
+  /** Swell of VHF static for a weak or lost radio signal. */
+  public playRadioStatic(duration: number): void {
+    if (!this.ctx || !this.masterGain || !this.noiseBuffer) return;
+    if (this.ctx.state !== 'running') return;
+    const now = this.ctx.currentTime;
+
+    const src = this.ctx.createBufferSource();
+    src.buffer = this.noiseBuffer;
+    src.loop = true;
+
+    const bp = this.ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.Q.value = 0.8;
+    bp.frequency.setValueAtTime(1200, now);
+    bp.frequency.linearRampToValueAtTime(2100, now + duration * 0.5);
+    bp.frequency.linearRampToValueAtTime(1500, now + duration);
+
+    const gain = this.ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(0.12, now + 0.08);
+    gain.gain.setValueAtTime(0.12, now + duration * 0.7);
+    gain.gain.exponentialRampToValueAtTime(0.0008, now + duration);
+
+    src.connect(bp);
+    bp.connect(gain);
+    gain.connect(this.masterGain);
+    src.start(now);
+    src.stop(now + duration + 0.02);
+  }
+
   private createRadioSaturationCurve(amount = 16): Float32Array<ArrayBuffer> {
     const samples = 256;
     const buffer = new ArrayBuffer(samples * Float32Array.BYTES_PER_ELEMENT);

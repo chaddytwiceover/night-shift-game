@@ -214,6 +214,7 @@ export function CentralOfficeWing({
       <FluorescentTroffer
         position={[3.6, H, 11.5]}
         isOn={lights.centralCorridor}
+        encounterCircuit
         intensity={2.7}
         distance={9.5}
         color="#d3e3e9"
@@ -221,6 +222,7 @@ export function CentralOfficeWing({
       <FluorescentTroffer
         position={[10.4, H, 11.5]}
         isOn={lights.centralCorridor}
+        encounterCircuit
         flicker
         intensity={2.6}
         distance={9.5}

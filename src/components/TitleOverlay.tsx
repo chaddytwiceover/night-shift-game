@@ -87,6 +87,11 @@ export function TitleOverlay({ onEnterPlay }: TitleOverlayProps) {
           >
             {hasSavedShift ? 'Start New Shift' : 'Start Shift'}
           </button>
+          {hasSavedShift && (
+            <p className="text-xs text-[#9AA3AD]">
+              Progress saves automatically. A new shift replaces your saved one.
+            </p>
+          )}
 
           <div className="flex items-center gap-3 pt-1">
             <button

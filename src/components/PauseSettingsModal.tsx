@@ -150,6 +150,16 @@ export function PauseSettingsModal({ onResumePlay }: PauseSettingsModalProps) {
             <label className="flex min-h-[44px] cursor-pointer items-center gap-3 text-xs text-[#CFD5DC]">
               <input
                 type="checkbox"
+                checked={settings.reduceFlashing}
+                onChange={(e) => updateSettings({ reduceFlashing: e.target.checked })}
+                className="h-5 w-5 accent-[#D99B38]"
+              />
+              <span>Reduce Flashing Lights</span>
+            </label>
+
+            <label className="flex min-h-[44px] cursor-pointer items-center gap-3 text-xs text-[#CFD5DC]">
+              <input
+                type="checkbox"
                 checked={settings.invertY}
                 onChange={(e) => updateSettings({ invertY: e.target.checked })}
                 className="h-5 w-5 accent-[#D99B38]"
