@@ -30,7 +30,8 @@ interface ModelPart {
   material: THREE.Material;
 }
 
-useLoader.preload(GLTFLoader, Object.values(MODEL_URLS));
+// Preload one by one: useLoader caches by its exact input, and each model is read singly.
+Object.values(MODEL_URLS).forEach((url) => useLoader.preload(GLTFLoader, url));
 
 const partsCache = new WeakMap<THREE.Object3D, ModelPart[]>();
 
