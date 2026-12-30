@@ -1,6 +1,6 @@
 # NIGHT SHIFT: The Last Employee — Procedural Asset Catalog
 
-All visual textures, 3D geometries, materials, and Web Audio sound effects are generated procedurally in TypeScript without external asset files. Every 3D prop uses composite multi-part geometry (`THREE.Group`, 3–12+ parts) with bottom-center grounding and simplified Rapier collision shapes.
+All visual textures, 3D geometries, materials, and Web Audio sound effects are generated procedurally in TypeScript, except for the seven authored office models listed in section 3. Every 3D prop uses composite multi-part geometry (`THREE.Group`, 3–12+ parts) with bottom-center grounding and simplified Rapier collision shapes.
 
 ---
 
@@ -49,14 +49,16 @@ All visual textures, 3D geometries, materials, and Web Audio sound effects are g
 
 ---
 
-## 3. Procedural Furniture Modules
+## 3. Furniture Modules
+
+Authored models live in `src/assets/models` and are placed through `src/scene/props/OfficeModels.tsx`. `NS_Monitor_01.glb` is used by `WorkstationMonitorSet` and `NS_FluorescentFixture_01.glb` by `FluorescentTroffer`.
 
 | Component | Parts & Proportions | Collision Strategy | Phase | Status |
 | :--- | :--- | :--- | :--- | :--- |
 | Security Desk (L-Unit) | Beveled oak top, twin steel drawer pedestals, 6 drawer fronts & pulls, modesty panel | Simplified compound cuboids | Phase 1 / 3 | **Implemented** |
-| Ergonomic Swivel Chair | 5-star caster base, central gas lift, seat pan, spine, backrest, T-armrests | Single simplified cylinder/box | Phase 1 / 3 | **Implemented** |
-| 4-Drawer Filing Cabinet | Steel cabinet shell, 4 recessed drawers, aluminum pulls, brass label frames | Single cuboid | Phase 1 / 3 | **Implemented** |
-| `CubiclePartitionModule` | Woven acoustic panels, aluminum cap rails & posts, cable raceway, oak work surface, overhead flipper bin, rolling pedestal | Simplified compound cuboids | Phase 3 | **Implemented** |
+| Swivel Chair | `NS_OfficeChair_02.glb` | Single simplified cylinder/box | Phase 1 / 3 | **Implemented** |
+| 4-Drawer Filing Cabinet | `NS_FileCabinet_01.glb` | Single cuboid | Phase 1 / 3 | **Implemented** |
+| `CubiclePartitionModule` | `NS_CubiclePanel_01.glb` ×3 (widened to fit the bay), `NS_Desk_02.glb`, `NS_FileCabinet_02.glb`, procedural overhead flipper bin | Simplified compound cuboids | Phase 3 | **Implemented** |
 | `ConferenceTableModule` | Beveled veneer tabletop, aluminum apron, recessed center cable trough with hatches, dual steel pedestal bases | Single cuboid | Phase 3 | **Implemented** |
 | `ArchiveRackModule` | Slotted steel uprights, multi-tier shelves, rear sway brace, built-in `InstancedMesh` Meridian banker boxes + lids | Single cuboid per bay | Phase 3 | **Implemented** |
 | `ReceptionCounterModule` | Stepped transaction ledge, clerk desk, oak fascia with brushed aluminum reveals, front Meridian emblem plaque | Single cuboid | Phase 3 | **Implemented** |

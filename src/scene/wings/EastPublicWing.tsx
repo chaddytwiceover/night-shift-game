@@ -283,7 +283,6 @@ export function EastPublicWing({
       />
 
       <FluorescentTroffer
-        materials={materials}
         position={[17.2, H, 8.2]}
         isOn={lights.elevatorLobby}
         intensity={3.8}
@@ -292,7 +291,6 @@ export function EastPublicWing({
         lightOffset={[0, -0.22, 1.55]}
       />
       <FluorescentTroffer
-        materials={materials}
         position={[17.2, H, 11.3]}
         isOn={lights.elevatorLobby}
         color="#d4e2e8"
@@ -474,7 +472,6 @@ export function EastPublicWing({
         onInteract={handleReceptionPhone}
       />
       <SwivelChair
-        materials={materials}
         position={[16.45, 0, 18.88]}
         rotation={[0, Math.PI + 0.12, 0]}
       />
@@ -510,8 +507,8 @@ export function EastPublicWing({
           <CuboidCollider args={[0.34, 0.24, 0.58]} position={[0, 0.24, 0]} />
         </RigidBody>
       </group>
-      <SwivelChair materials={materials} position={[19.35, 0, 15.55]} rotation={[0, -Math.PI / 2, 0]} />
-      <SwivelChair materials={materials} position={[19.35, 0, 18.25]} rotation={[0, -Math.PI / 2, 0]} />
+      <SwivelChair position={[19.35, 0, 15.55]} rotation={[0, -Math.PI / 2, 0]} />
+      <SwivelChair position={[19.35, 0, 18.25]} rotation={[0, -Math.PI / 2, 0]} />
 
       {/* Reception Branding, Signage, Planters & Wall Switch */}
       <MeridianPlaque materials={materials} position={[13.3, 1.98, 13.02]} />
@@ -552,7 +549,6 @@ export function EastPublicWing({
 
       {/* Reception Fluorescent Bank (starts OFF; subtle skylight/moonlight + emergency bleed) */}
       <FluorescentTroffer
-        materials={materials}
         position={[16.6, H, 15.6]}
         isOn={lights.reception}
         intensity={4.2}
@@ -561,7 +557,6 @@ export function EastPublicWing({
         lightOffset={[0, -0.22, 1.8]}
       />
       <FluorescentTroffer
-        materials={materials}
         position={[16.6, H, 19.2]}
         isOn={lights.reception}
         color="#d7e2e8"

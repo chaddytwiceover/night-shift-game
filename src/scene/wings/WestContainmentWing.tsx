@@ -294,7 +294,6 @@ export function WestContainmentWing({
 
       {/* Maintenance Fluorescent Bank (starts OFF; crimson ExitSign + glycol chill spill) */}
       <FluorescentTroffer
-        materials={materials}
         position={[-1.8, H, 13.0]}
         isOn={lights.maintenance}
         flicker
@@ -304,7 +303,6 @@ export function WestContainmentWing({
         lightOffset={[-1.7, -0.22, 0]}
       />
       <FluorescentTroffer
-        materials={materials}
         position={[-5.2, H, 13.0]}
         isOn={lights.maintenance}
         color="#c4d8de"

@@ -80,20 +80,20 @@ const FLOOR14_PAPER_STACKS: PaperStackInstance[] = [
   { position: [0.92, 0.765, 0.48], rotationY: 0.12, thickness: 0.022, tint: '#e4e0d2' },
   { position: [1.34, 0.765, 1.18], rotationY: -0.18, thickness: 0.016, tint: '#d4be8d' },
   // Filing cabinet top audit folder stack
-  { position: [-2.82, 1.32, -1.04], rotationY: 0.22, thickness: 0.028, tint: '#d6c295' },
+  { position: [-2.82, 1.28, -1.04], rotationY: 0.22, thickness: 0.028, tint: '#d6c295' },
   // Sealed copier paper ream resting on corridor supply box
   { position: [14.56, 0.305, 0.52], rotationY: 0.04, thickness: 0.048, tint: '#e6e4dc' },
 ];
 
 const FLOOR14_BINDERS: BinderInstance[] = [
   // Upright corporate audit binders atop West-wall filing cabinets (facing +X)
-  { position: [-2.82, 1.32, -1.82], rotationY: Math.PI / 2, height: 0.31, color: '#2b3d4f' },
-  { position: [-2.82, 1.32, -1.75], rotationY: Math.PI / 2, height: 0.31, color: '#2b3d4f' },
-  { position: [-2.82, 1.32, -1.68], rotationY: Math.PI / 2, height: 0.3, color: '#4f3535' },
-  { position: [-2.82, 1.32, -1.61], rotationY: Math.PI / 2, height: 0.31, color: '#394148' },
-  { position: [-2.82, 1.32, -1.54], rotationY: Math.PI / 2, height: 0.29, color: '#2e473d' },
-  { position: [-2.82, 1.32, -1.46], rotationY: Math.PI / 2, height: 0.31, color: '#2b3d4f' },
-  { position: [-2.82, 1.32, -1.39], rotationY: Math.PI / 2, height: 0.3, color: '#544a3a' },
+  { position: [-2.82, 1.28, -1.82], rotationY: Math.PI / 2, height: 0.31, color: '#2b3d4f' },
+  { position: [-2.82, 1.28, -1.75], rotationY: Math.PI / 2, height: 0.31, color: '#2b3d4f' },
+  { position: [-2.82, 1.28, -1.68], rotationY: Math.PI / 2, height: 0.3, color: '#4f3535' },
+  { position: [-2.82, 1.28, -1.61], rotationY: Math.PI / 2, height: 0.31, color: '#394148' },
+  { position: [-2.82, 1.28, -1.54], rotationY: Math.PI / 2, height: 0.29, color: '#2e473d' },
+  { position: [-2.82, 1.28, -1.46], rotationY: Math.PI / 2, height: 0.31, color: '#2b3d4f' },
+  { position: [-2.82, 1.28, -1.39], rotationY: Math.PI / 2, height: 0.3, color: '#544a3a' },
 ];
 
 interface SecuritySliceEnvironmentProps {
@@ -650,11 +650,11 @@ export function SecuritySliceEnvironment({ isSoftwareGl }: SecuritySliceEnvironm
       />
 
       <CoffeeMug materials={materials} position={[0.92, 0.765, 1.16]} />
-      <SwivelChair materials={materials} position={[0.18, 0, 0.38]} rotation={[0, 1.35, 0]} />
+      <SwivelChair position={[0.18, 0, 0.38]} rotation={[0, 1.35, 0]} />
       <Wastebasket materials={materials} position={[1.25, 0, 1.62]} />
 
-      <FilingCabinet materials={materials} position={[-2.82, 0, -1.65]} rotation={[0, Math.PI / 2, 0]} />
-      <FilingCabinet materials={materials} position={[-2.82, 0, -1.1]} rotation={[0, Math.PI / 2, 0]} />
+      <FilingCabinet position={[-2.82, 0, -1.65]} rotation={[0, Math.PI / 2, 0]} />
+      <FilingCabinet position={[-2.82, 0, -1.1]} rotation={[0, Math.PI / 2, 0]} />
 
       {/* Phase 3 Archive Rack with built-in InstancedMesh Meridian banker boxes */}
       <ArchiveRackModule
@@ -716,10 +716,10 @@ export function SecuritySliceEnvironment({ isSoftwareGl }: SecuritySliceEnvironm
       />
 
       {/* Spare archive cabinet, sealed #407 personnel dossier & wall breaker panel inside Closet 14-U */}
-      <FilingCabinet materials={materials} position={[6.55, 0, 2.38]} rotation={[0, Math.PI, 0]} />
+      <FilingCabinet position={[6.55, 0, 2.38]} rotation={[0, Math.PI, 0]} />
       <RestrictedDossierProp
         materials={materials}
-        position={[6.55, 1.32, 2.36]}
+        position={[6.55, 1.28, 2.36]}
         rotation={[0, -0.32, 0]}
         onRead={() => openMemo(HALE_DOSSIER_MEMO)}
       />
@@ -800,7 +800,6 @@ export function SecuritySliceEnvironment({ isSoftwareGl }: SecuritySliceEnvironm
       {/* =================================================================== */}
 
       <FluorescentTroffer
-        materials={materials}
         position={[-0.2, H, -0.2]}
         isOn={lights.officeOverhead}
         intensity={3.6}
@@ -809,7 +808,6 @@ export function SecuritySliceEnvironment({ isSoftwareGl }: SecuritySliceEnvironm
       />
 
       <FluorescentTroffer
-        materials={materials}
         position={[6.2, H, -1.0]}
         isOn={lights.corridorMain}
         corridorCircuit
@@ -819,7 +817,6 @@ export function SecuritySliceEnvironment({ isSoftwareGl }: SecuritySliceEnvironm
       />
 
       <FluorescentTroffer
-        materials={materials}
         position={[13.6, H, -1.0]}
         isOn={lights.corridorMain}
         flicker
@@ -830,7 +827,6 @@ export function SecuritySliceEnvironment({ isSoftwareGl }: SecuritySliceEnvironm
       />
 
       <FluorescentTroffer
-        materials={materials}
         position={[17.2, H, 2.8]}
         rotation={[0, Math.PI / 2, 0]}
         isOn={lights.corridorEnd}
@@ -841,7 +837,6 @@ export function SecuritySliceEnvironment({ isSoftwareGl }: SecuritySliceEnvironm
       />
 
       <FluorescentTroffer
-        materials={materials}
         position={[5.9, H, 1.9]}
         isOn={lights.utilityCloset}
         intensity={2.2}
