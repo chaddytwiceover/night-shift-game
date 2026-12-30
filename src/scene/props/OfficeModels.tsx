@@ -1,18 +1,33 @@
-import type { ReactNode } from 'react';
+import { createContext, useContext, type ReactNode } from 'react';
 import * as THREE from 'three';
 import { useLoader } from '@react-three/fiber';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import breakerPanelUrl from '../../assets/models/NS_BreakerPanel_01.glb?url';
 import cubiclePanelUrl from '../../assets/models/NS_CubiclePanel_01.glb?url';
+import deskLampUrl from '../../assets/models/NS_DeskLamp_01.glb?url';
 import deskUrl from '../../assets/models/NS_Desk_02.glb?url';
+import dispatchRadioUrl from '../../assets/models/NS_DispatchRadio_01.glb?url';
+import domeCameraUrl from '../../assets/models/NS_DomeCamera_01.glb?url';
+import emergencyFloodUrl from '../../assets/models/NS_EmergencyFlood_01.glb?url';
+import emergencyStrobeUrl from '../../assets/models/NS_EmergencyStrobe_01.glb?url';
+import exitSignUrl from '../../assets/models/NS_ExitSign_01.glb?url';
 import fileCabinetTallUrl from '../../assets/models/NS_FileCabinet_01.glb?url';
 import fileCabinetLowUrl from '../../assets/models/NS_FileCabinet_02.glb?url';
 import fluorescentFixtureUrl from '../../assets/models/NS_FluorescentFixture_01.glb?url';
+import keycardScannerUrl from '../../assets/models/NS_KeycardScanner_01.glb?url';
+import keyboardMouseUrl from '../../assets/models/NS_KeyboardMouse_01.glb?url';
 import monitorUrl from '../../assets/models/NS_Monitor_01.glb?url';
 import officeChairUrl from '../../assets/models/NS_OfficeChair_02.glb?url';
+import securityMonitorUrl from '../../assets/models/NS_SecurityMonitor_01.glb?url';
+import type { MaterialLibrary } from '../../three/materials';
 import { noopRaycast } from '../../three/sharedPropAssets';
 
-/** Authored office meshes: metres, pivoted bottom-center, front facing +Z. */
+/**
+ * Authored NIGHT SHIFT meshes (V0.1 Office Essentials + V0.3 Security Equipment):
+ * metres, front facing +Z, canonical material slot names bound to `MaterialLibrary.glbSlotMaterials`.
+ */
 const MODEL_URLS = {
+  // V0.1 Office Essentials
   cubiclePanel: cubiclePanelUrl,
   desk: deskUrl,
   fileCabinetTall: fileCabinetTallUrl,
@@ -20,15 +35,31 @@ const MODEL_URLS = {
   fluorescentFixture: fluorescentFixtureUrl,
   monitor: monitorUrl,
   officeChair: officeChairUrl,
+  // V0.3 Security Equipment
+  securityMonitor: securityMonitorUrl,
+  dispatchRadio: dispatchRadioUrl,
+  keycardScanner: keycardScannerUrl,
+  domeCamera: domeCameraUrl,
+  breakerPanel: breakerPanelUrl,
+  emergencyFlood: emergencyFloodUrl,
+  emergencyStrobe: emergencyStrobeUrl,
+  exitSign: exitSignUrl,
+  deskLamp: deskLampUrl,
+  keyboardMouse: keyboardMouseUrl,
 } as const;
 
-type OfficeModelName = keyof typeof MODEL_URLS;
+export type OfficeModelName = keyof typeof MODEL_URLS;
 type Vec3 = [number, number, number];
 
 interface ModelPart {
   geometry: THREE.BufferGeometry;
   material: THREE.Material;
 }
+
+const MaterialLibraryContext = createContext<MaterialLibrary | null>(null);
+
+/** Provides the active MaterialLibrary so all nested V0.1/V0.3 GLB models receive cohesive micro-wear bindings. */
+export const MaterialLibraryProvider = MaterialLibraryContext.Provider;
 
 // Preload one by one: useLoader caches by its exact input, and each model is read singly.
 Object.values(MODEL_URLS).forEach((url) => useLoader.preload(GLTFLoader, url));
@@ -56,10 +87,16 @@ interface OfficeModelProps {
   name: OfficeModelName;
   position?: Vec3;
   rotation?: Vec3;
+  scale?: Vec3 | number;
+  /** Optional explicit MaterialLibrary (falls back to MaterialLibraryProvider context) */
+  materials?: MaterialLibrary;
   /** Skip interaction raycasts for parts that should not block line of sight */
   decorative?: boolean;
   castShadow?: boolean;
-  /** Replacement material elements keyed by the material name in the model */
+  receiveShadow?: boolean;
+  /** Replacement Three.js Material instances keyed by canonical GLB material name */
+  materialInstances?: Record<string, THREE.Material>;
+  /** Replacement R3F JSX material elements (e.g. ref-driven animated materials) keyed by canonical GLB material name */
   materialOverrides?: Record<string, ReactNode>;
 }
 
@@ -67,25 +104,36 @@ export function OfficeModel({
   name,
   position,
   rotation,
+  scale,
+  materials: explicitMaterials,
   decorative = false,
   castShadow = true,
+  receiveShadow = true,
+  materialInstances,
   materialOverrides,
 }: OfficeModelProps) {
+  const ctxMaterials = useContext(MaterialLibraryContext);
+  const materials = explicitMaterials ?? ctxMaterials;
   const parts = useModelParts(name);
+
   return (
-    <group position={position} rotation={rotation} dispose={null}>
+    <group position={position} rotation={rotation} scale={scale} dispose={null}>
       {parts.map(({ geometry, material }) => {
-        const override = materialOverrides?.[material.name];
+        const slotName = material.name;
+        const jsxOverride = materialOverrides?.[slotName];
+        const resolvedMaterial =
+          materialInstances?.[slotName] ?? materials?.glbSlotMaterials[slotName] ?? material;
+
         return (
           <mesh
-            key={material.name}
+            key={slotName}
             geometry={geometry}
-            {...(override ? {} : { material })}
+            {...(jsxOverride ? {} : { material: resolvedMaterial })}
             castShadow={castShadow}
-            receiveShadow
+            receiveShadow={receiveShadow}
             {...(decorative ? { raycast: noopRaycast } : {})}
           >
-            {override}
+            {jsxOverride}
           </mesh>
         );
       })}
@@ -120,17 +168,21 @@ interface CubiclePanelProps {
   span: number;
   position?: Vec3;
   rotation?: Vec3;
+  materials?: MaterialLibrary;
 }
 
-export function CubiclePanel({ span, position, rotation }: CubiclePanelProps) {
+export function CubiclePanel({ span, position, rotation, materials: explicitMaterials }: CubiclePanelProps) {
+  const ctxMaterials = useContext(MaterialLibraryContext);
+  const materials = explicitMaterials ?? ctxMaterials;
   const parts = useModelParts('cubiclePanel');
+
   return (
     <group position={position} rotation={rotation} dispose={null}>
       {parts.map(({ geometry, material }) => (
         <mesh
           key={material.name}
           geometry={widenPanel(geometry, span)}
-          material={material}
+          material={materials?.glbSlotMaterials[material.name] ?? material}
           castShadow
           receiveShadow
         />

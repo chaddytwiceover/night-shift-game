@@ -1,0 +1,405 @@
+{
+  "pack": "V0.3 \u2014 Security Equipment",
+  "blenderVersion": "4.0.2",
+  "paletteVersion": "1.0.0",
+  "assets": {
+    "NS_SecurityMonitor_01": {
+      "triangles": 1014,
+      "boundsMinGltf": [
+        -0.2075,
+        0.0,
+        -0.2925
+      ],
+      "boundsMaxGltf": [
+        0.2075,
+        0.4245,
+        0.11
+      ],
+      "dimensionsMeters": [
+        0.415,
+        0.4245,
+        0.4025
+      ],
+      "colliderHalfExtents": [
+        0.2075,
+        0.2122,
+        0.2013
+      ],
+      "colliderCenterGltf": [
+        0.0,
+        0.2122,
+        -0.0912
+      ],
+      "materialSlots": [
+        "Aged CRT beige",
+        "Rubber",
+        "Charcoal polymer",
+        "Office putty",
+        "LED indicator green",
+        "Emissive CRT phosphor"
+      ],
+      "pivot": "bottom-center",
+      "category": "desk_prop",
+      "fileBytes": 57736,
+      "fileKb": 56.4
+    },
+    "NS_DispatchRadio_01": {
+      "triangles": 1050,
+      "boundsMinGltf": [
+        -0.1425,
+        0.0,
+        -0.1025
+      ],
+      "boundsMaxGltf": [
+        0.194,
+        0.45,
+        0.127
+      ],
+      "dimensionsMeters": [
+        0.3365,
+        0.45,
+        0.2295
+      ],
+      "colliderHalfExtents": [
+        0.1683,
+        0.225,
+        0.1148
+      ],
+      "colliderCenterGltf": [
+        0.0258,
+        0.225,
+        0.0123
+      ],
+      "materialSlots": [
+        "Rubber",
+        "Hammered enamel steel",
+        "Charcoal polymer",
+        "Emissive amber readout",
+        "LED indicator green",
+        "Brushed steel",
+        "Safety crimson paint",
+        "Powder coated steel"
+      ],
+      "pivot": "bottom-center",
+      "category": "desk_prop",
+      "fileBytes": 61568,
+      "fileKb": 60.1
+    },
+    "NS_KeycardScanner_01": {
+      "triangles": 414,
+      "boundsMinGltf": [
+        -0.07,
+        -0.11,
+        -0.0
+      ],
+      "boundsMaxGltf": [
+        0.07,
+        0.11,
+        0.04
+      ],
+      "dimensionsMeters": [
+        0.14,
+        0.22,
+        0.04
+      ],
+      "colliderHalfExtents": [
+        0.07,
+        0.11,
+        0.02
+      ],
+      "colliderCenterGltf": [
+        0.0,
+        0.0,
+        0.02
+      ],
+      "materialSlots": [
+        "Hammered enamel steel",
+        "Brushed steel",
+        "Charcoal polymer",
+        "Powder coated steel",
+        "Scanner nameplate",
+        "LED indicator amber",
+        "Rubber"
+      ],
+      "pivot": "back-center",
+      "category": "wall_prop",
+      "fileBytes": 29920,
+      "fileKb": 29.2
+    },
+    "NS_DomeCamera_01": {
+      "triangles": 952,
+      "boundsMinGltf": [
+        -0.1075,
+        -0.122,
+        -0.1075
+      ],
+      "boundsMaxGltf": [
+        0.1075,
+        0.0,
+        0.1075
+      ],
+      "dimensionsMeters": [
+        0.215,
+        0.122,
+        0.215
+      ],
+      "colliderHalfExtents": [
+        0.1075,
+        0.061,
+        0.1075
+      ],
+      "colliderCenterGltf": [
+        0.0,
+        -0.061,
+        0.0
+      ],
+      "materialSlots": [
+        "Office putty",
+        "Charcoal polymer",
+        "Inactive screen",
+        "Smoked dome acrylic",
+        "LED indicator red"
+      ],
+      "pivot": "top-center",
+      "category": "ceiling_prop",
+      "fileBytes": 40404,
+      "fileKb": 39.5
+    },
+    "NS_BreakerPanel_01": {
+      "triangles": 674,
+      "boundsMinGltf": [
+        -0.318,
+        -0.44,
+        -0.0
+      ],
+      "boundsMaxGltf": [
+        0.31,
+        0.466,
+        0.144
+      ],
+      "dimensionsMeters": [
+        0.628,
+        0.906,
+        0.144
+      ],
+      "colliderHalfExtents": [
+        0.314,
+        0.453,
+        0.072
+      ],
+      "colliderCenterGltf": [
+        -0.004,
+        0.013,
+        0.072
+      ],
+      "materialSlots": [
+        "Hammered enamel steel",
+        "Powder coated steel",
+        "Charcoal polymer",
+        "Brushed steel",
+        "Hazard yellow stripe",
+        "LED indicator red",
+        "LED indicator amber",
+        "Rubber"
+      ],
+      "pivot": "back-center",
+      "category": "wall_prop",
+      "fileBytes": 46820,
+      "fileKb": 45.7
+    },
+    "NS_EmergencyFlood_01": {
+      "triangles": 956,
+      "boundsMinGltf": [
+        -0.17,
+        -0.0825,
+        -0.0
+      ],
+      "boundsMaxGltf": [
+        0.17,
+        0.173,
+        0.1222
+      ],
+      "dimensionsMeters": [
+        0.34,
+        0.2555,
+        0.1222
+      ],
+      "colliderHalfExtents": [
+        0.17,
+        0.1278,
+        0.0611
+      ],
+      "colliderCenterGltf": [
+        0.0,
+        0.0452,
+        0.0611
+      ],
+      "materialSlots": [
+        "Hammered enamel steel",
+        "Aged CRT beige",
+        "Charcoal polymer",
+        "LED indicator red",
+        "Emissive halogen lens"
+      ],
+      "pivot": "back-center",
+      "category": "wall_prop",
+      "fileBytes": 48032,
+      "fileKb": 46.9
+    },
+    "NS_EmergencyStrobe_01": {
+      "triangles": 656,
+      "boundsMinGltf": [
+        -0.0575,
+        -0.0575,
+        -0.0
+      ],
+      "boundsMaxGltf": [
+        0.0575,
+        0.0575,
+        0.129
+      ],
+      "dimensionsMeters": [
+        0.115,
+        0.115,
+        0.129
+      ],
+      "colliderHalfExtents": [
+        0.0575,
+        0.0575,
+        0.0645
+      ],
+      "colliderCenterGltf": [
+        0.0,
+        0.0,
+        0.0645
+      ],
+      "materialSlots": [
+        "Hammered enamel steel",
+        "Safety crimson paint",
+        "Brushed steel",
+        "Fluted strobe lens"
+      ],
+      "pivot": "back-center",
+      "category": "wall_prop",
+      "fileBytes": 31988,
+      "fileKb": 31.2
+    },
+    "NS_ExitSign_01": {
+      "triangles": 260,
+      "boundsMinGltf": [
+        -0.1825,
+        -0.3605,
+        -0.039
+      ],
+      "boundsMaxGltf": [
+        0.1825,
+        0.0,
+        0.039
+      ],
+      "dimensionsMeters": [
+        0.365,
+        0.3605,
+        0.078
+      ],
+      "colliderHalfExtents": [
+        0.1825,
+        0.1802,
+        0.039
+      ],
+      "colliderCenterGltf": [
+        0.0,
+        -0.1802,
+        0.0
+      ],
+      "materialSlots": [
+        "Hammered enamel steel",
+        "Brushed steel",
+        "Charcoal polymer",
+        "Emissive exit face"
+      ],
+      "pivot": "top-center",
+      "category": "ceiling_prop",
+      "fileBytes": 17660,
+      "fileKb": 17.2
+    },
+    "NS_DeskLamp_01": {
+      "triangles": 848,
+      "boundsMinGltf": [
+        -0.104,
+        0.0,
+        -0.104
+      ],
+      "boundsMaxGltf": [
+        0.104,
+        0.4831,
+        0.225
+      ],
+      "dimensionsMeters": [
+        0.208,
+        0.4831,
+        0.329
+      ],
+      "colliderHalfExtents": [
+        0.104,
+        0.2415,
+        0.1645
+      ],
+      "colliderCenterGltf": [
+        0.0,
+        0.2415,
+        0.0605
+      ],
+      "materialSlots": [
+        "Rubber",
+        "Hammered enamel steel",
+        "Brushed steel",
+        "Charcoal polymer",
+        "Dark enamel shade",
+        "Emissive tungsten bulb"
+      ],
+      "pivot": "bottom-center",
+      "category": "desk_prop",
+      "fileBytes": 41976,
+      "fileKb": 41.0
+    },
+    "NS_KeyboardMouse_01": {
+      "triangles": 628,
+      "boundsMinGltf": [
+        -0.3275,
+        -0.005,
+        -0.0945
+      ],
+      "boundsMaxGltf": [
+        0.3375,
+        0.0471,
+        0.1105
+      ],
+      "dimensionsMeters": [
+        0.665,
+        0.0521,
+        0.205
+      ],
+      "colliderHalfExtents": [
+        0.3325,
+        0.0261,
+        0.1025
+      ],
+      "colliderCenterGltf": [
+        0.005,
+        0.0211,
+        0.008
+      ],
+      "materialSlots": [
+        "Aged CRT beige",
+        "Charcoal polymer",
+        "Office putty",
+        "LED indicator green",
+        "Rubber"
+      ],
+      "pivot": "bottom-center",
+      "category": "desk_prop",
+      "fileBytes": 35976,
+      "fileKb": 35.1
+    }
+  }
+}

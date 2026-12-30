@@ -30,6 +30,12 @@ All visual textures, 3D geometries, materials, and Web Audio sound effects are g
 | `tex_printer_panel` | Meridian MFP-4400 Backlit LCD & Keypad Faceplate | 256×128 | Canvas2D Albedo + Emissive (`sRGB`) | **Phase 3 Implemented** |
 | `tex_workstation_xls` | Early-2000s Actuarial Ledger CRT Display | 512×384 | Canvas2D Emissive (`sRGB`) | **Phase 3 Implemented** |
 | `tex_locker_louvers` | Stamped Institutional Steel Locker Door Louvers | 256×512 | Canvas2D Albedo (`sRGB`) | **Phase 3 Implemented** |
+| `tex_painted_steel_wear` | Powder-Coat Orange-Peel & Handling Scuffs | 256×256 | Bump + Roughness (`Linear`), shared across V0.1/V0.3 GLBs | **V0.3 Aesthetics Implemented** |
+| `tex_aged_polymer` | Molded Early-2000s ABS Grain & Finger-Oil Sheen | 256×256 | Bump + Roughness (`Linear`), shared across V0.1/V0.3 GLBs | **V0.3 Aesthetics Implemented** |
+| `tex_laminate_grain` | Institutional Melamine Desktop Speckle | 256×256 | Bump (`Linear`), tiled | **V0.3 Aesthetics Implemented** |
+| `tex_radio_faceplate` | Meridian Security VHF Ch. 04 Backlit Amber LCD | 256×96 | Canvas2D Albedo + Emissive (`sRGB`) | **V0.3 Aesthetics Implemented** |
+| `tex_scanner_faceplate` | Meridian SEC-CHECK Floor 14 Patrol Plate | 256×128 | Canvas2D Brushed Aluminum (`sRGB`) | **V0.3 Aesthetics Implemented** |
+| `tex_hoarfrost_bump` | Suite 1408 Crystalline Hoarfrost Rime | 256×256 | Bump (`Linear`), ready for V0.5 variants | **V0.3 Aesthetics Implemented** |
 
 ---
 
@@ -49,21 +55,39 @@ All visual textures, 3D geometries, materials, and Web Audio sound effects are g
 
 ---
 
-## 3. Furniture Modules
+## 3. Authored 3D Asset Collections (V0.1 Office Essentials & V0.3 Security Equipment)
 
-Authored models live in `src/assets/models` and are placed through `src/scene/props/OfficeModels.tsx`. `NS_Monitor_01.glb` is used by `WorkstationMonitorSet` and `NS_FluorescentFixture_01.glb` by `FluorescentTroffer`.
+Authored models live in `src/assets/models` and are loaded via `src/scene/props/OfficeModels.tsx`. Every `.glb` uses canonical material slot names from [`tools/blender/palette.json`](tools/blender/palette.json) and [`docs/PROP_AESTHETIC_SPEC.md`](docs/PROP_AESTHETIC_SPEC.md); at runtime `MaterialLibraryProvider` automatically binds shared procedural micro-wear bump & roughness maps (`materials.glbSlotMaterials`) to both V0.1 and V0.3 models.
+
+### V0.1 — Office Essentials (7 Integrated `.glb` Models + Procedural Furniture)
 
 | Component | Parts & Proportions | Collision Strategy | Phase | Status |
 | :--- | :--- | :--- | :--- | :--- |
 | Security Desk (L-Unit) | Beveled oak top, twin steel drawer pedestals, 6 drawer fronts & pulls, modesty panel | Simplified compound cuboids | Phase 1 / 3 | **Implemented** |
-| Swivel Chair | `NS_OfficeChair_02.glb` | Single simplified cylinder/box | Phase 1 / 3 | **Implemented** |
-| 4-Drawer Filing Cabinet | `NS_FileCabinet_01.glb` | Single cuboid | Phase 1 / 3 | **Implemented** |
-| `CubiclePartitionModule` | `NS_CubiclePanel_01.glb` ×3 (widened to fit the bay), `NS_Desk_02.glb`, `NS_FileCabinet_02.glb`, procedural overhead flipper bin | Simplified compound cuboids | Phase 3 | **Implemented** |
+| Swivel Chair | `NS_OfficeChair_02.glb` (retrofitted with `Slate upholstery` & `Powder coated steel` wear) | Single simplified cylinder/box | Phase 1 / 3 | **Implemented** |
+| 4-Drawer Filing Cabinet | `NS_FileCabinet_01.glb` (retrofitted with `Office putty` ABS/enamel wear) | Single cuboid | Phase 1 / 3 | **Implemented** |
+| `CubiclePartitionModule` | `NS_CubiclePanel_01.glb` ×3 (widened to fit bay), `NS_Desk_02.glb`, `NS_FileCabinet_02.glb`, procedural overhead flipper bin | Simplified compound cuboids | Phase 3 | **Implemented** |
 | `ConferenceTableModule` | Beveled veneer tabletop, aluminum apron, recessed center cable trough with hatches, dual steel pedestal bases | Single cuboid | Phase 3 | **Implemented** |
 | `ArchiveRackModule` | Slotted steel uprights, multi-tier shelves, rear sway brace, built-in `InstancedMesh` Meridian banker boxes + lids | Single cuboid per bay | Phase 3 | **Implemented** |
 | `ReceptionCounterModule` | Stepped transaction ledge, clerk desk, oak fascia with brushed aluminum reveals, front Meridian emblem plaque | Single cuboid | Phase 3 | **Implemented** |
 | `EmployeeLockerBankModule` | Configurable N-bay steel locker bank with stamped louver doors, recessed handles, padlock hasps, top cap | Single cuboid | Phase 3 | **Implemented** |
 | `WaterCoolerModule` | Enamel dispenser body, drip alcove & grate, hot/cold spigots, cup dispenser tube, translucent 5-gal jug | Single cuboid | Phase 3 | **Implemented** |
+
+### V0.3 — Security Equipment (10 Blender 4.0.2 `.glb` Models)
+
+Generated deterministically via [`tools/blender/nightshift_v03_security.py`](tools/blender/nightshift_v03_security.py) and [`tools/blender/NIGHT_SHIFT_V03_Security_Equipment.ipynb`](tools/blender/NIGHT_SHIFT_V03_Security_Equipment.ipynb).
+
+| Component | Authored Model | Pivot & Budget | Dynamic Runtime Overrides | Status |
+| :--- | :--- | :--- | :--- | :--- |
+| `CrtMonitorBank` (3×) | `NS_SecurityMonitor_01.glb` + `NS_KeyboardMouse_01.glb` | Bottom-center (`1,014` & `628` tris) | `Emissive CRT phosphor` (`crtMainScreen` / `crtSideScreen`) | **Implemented** |
+| `DispatchRadioUnit` (Ch. 04) | `NS_DispatchRadio_01.glb` | Bottom-center (`1,050` tris) | `Emissive amber readout` (`radioReadoutIdle` / `radioReadoutTx`) | **Implemented** |
+| `PatrolCheckpointScanner` | `NS_KeycardScanner_01.glb` | Back-center (`414` tris) | `LED indicator amber` → green on `[E]` badge swipe; `Scanner nameplate` | **Implemented** |
+| `SecurityDomeCamera` | `NS_DomeCamera_01.glb` | Top-center (`952` tris) | `Smoked dome acrylic` (`MeshPhysical` clearcoat) + `LED indicator red` | **Implemented** |
+| `AuxBreakerPanelProp` (14-U) | `NS_BreakerPanel_01.glb` | Back-center (`674` tris) | `LED indicator red/amber` → green + articulated R3F throw lever | **Implemented** |
+| `EmergencyFloodUnit` | `NS_EmergencyFlood_01.glb` | Back-center (`956` tris) | `Emissive halogen lens` + `LED indicator red` flicker driver | **Implemented** |
+| `BulkheadEmergencyBeacon` | `NS_EmergencyStrobe_01.glb` | Back-center (`656` tris) | `Fluted strobe lens` alarm pulse driver | **Implemented** |
+| `ExitSign` | `NS_ExitSign_01.glb` | Top-center (`260` tris) | `Emissive exit face` (`exitSignFace`) + optional crimson spill | **Implemented** |
+| `DeskLamp` | `NS_DeskLamp_01.glb` | Bottom-center (`848` tris) | `Emissive tungsten bulb` + warm `PointLight` toggle | **Implemented** |
 
 ---
 
@@ -71,18 +95,13 @@ Authored models live in `src/assets/models` and are placed through `src/scene/pr
 
 | Component | Parts & Behavior | Phase | Status |
 | :--- | :--- | :--- | :--- |
-| CRT Security Monitor Bank (3×) | Deep CRT housing, angled bezel, phosphor emissive screen, tilt stand, keyboard & mouse | Phase 1 / 3 | **Implemented** |
-| `DesktopTowerPc` & `WorkstationMonitorSet` | Mid-tower beige ATX PC (CD-ROM/floppy bays, vents, LEDs) + standalone corporate CRT workstation (`spreadsheet`/`cctv`/`off`) | Phase 3 | **Implemented** |
+| `DesktopTowerPc` & `WorkstationMonitorSet` | Mid-tower beige ATX PC (CD-ROM/floppy bays, vents, LEDs) + `NS_Monitor_01.glb` workstation (`spreadsheet`/`cctv`/`off`) | Phase 3 | **Implemented** |
 | `OfficeTelephone` (Ext. 408) | Sloped multi-line corporate PBX desk phone, LCD strip, 12-key dial pad, handset cradle; interactive `[E]` line check (Phase 6 ready) | Phase 3 | **Implemented** |
 | `OfficePrinterCopier` (MFP-4400) | Freestanding laser copier with twin paper trays, recessed output alcove, ADF scanner lid, backlit LCD faceplate; interactive `[E]` queue check | Phase 3 | **Implemented** |
 | `WhiteboardModule` & `WallDirectoryBoard` | Aluminum-framed Floor 14 patrol whiteboard (marker tray, markers, eraser) + glass-fronted suite directory board | Phase 3 | **Implemented** |
 | `InstancedBankerBoxes`, `InstancedPaperStacks`, `InstancedBinders` | Batched `THREE.InstancedMesh` clutter systems with per-instance color tinting, bounding spheres, and optional colliders | Phase 3 | **Implemented** |
-| Dispatch Base Station Radio (Ch. 04) | VHF chassis, speaker louvers, amber display, rotary knobs, handset cradle, whip antenna; interactive `[E]` / `R` | Phase 1 | **Implemented** |
-| Articulated Tungsten Desk Lamp | Weighted base, twin arm struts, metal shade, glowing bulb, toggleable warm `PointLight` | Phase 1 | **Implemented** |
-| Recessed Fluorescent Troffer | Anodized trim flange, frosted acrylic diffuser, emissive tube state, optional subtle ballast flicker | Phase 1 / 3 | **Implemented** |
+| Recessed Fluorescent Troffer | `NS_FluorescentFixture_01.glb` with dynamic `Frosted diffuser` override and optional subtle ballast flicker | Phase 1 / 3 | **Implemented** |
 | Wall Light Switch Plate | Beveled wall plate, pivoting toggle rocker, mounting screws; interactive `[E]` | Phase 1 | **Implemented** |
-| Illuminated Emergency EXIT Sign | Steel housing, ceiling mount rod, glowing crimson `EXIT` face, subtle red spill light | Phase 1 | **Implemented** |
-| Ceiling Security Dome Camera | Circular mount base, collar, smoked hemisphere dome, static status LED | Phase 1 / 3 | **Implemented** |
 | Ceiling HVAC Vent & Wastebasket & Mug | Louvered diffuser frame, tapered mesh bin, ceramic mug with handle | Phase 1 | **Implemented** |
 | Wall Clock | Circular brushed frame, dial face, hour/minute/second hands | Phase 1 / 3 | **Implemented** |
 | Clipboard & Night Memo | Hardboard clip backing, chrome clip, textured paper sheet; interactive `[E]` reader | Phase 1 | **Implemented** |

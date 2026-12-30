@@ -13,13 +13,9 @@ import {
   SHARED_CYL_16,
   SHARED_CYL_24,
   SHARED_DODECA,
-  SHARED_DOME_16,
   SHARED_HIT_PROXY_MAT,
-  SHARED_LED_GREEN_MAT,
-  SHARED_LED_RED_MAT,
   SHARED_PLANE,
   SHARED_SPHERE_8,
-  SHARED_SPHERE_12,
 } from '../../three/sharedPropAssets';
 import { hallwayAnomalySignal } from '../anomalies/anomalySignal';
 import { sampleElectricalFlicker } from '../anomalies/electricalFlicker';
@@ -27,11 +23,6 @@ import type { InteractableUserData } from '../FirstPersonController';
 import { OfficeModel } from './OfficeModels';
 
 // Immortal specialized tapered/open-ended prop geometries shared across all instances
-const CRT_NECK_GEO = new THREE.CylinderGeometry(0.055, 0.075, 0.06, 12);
-const WHIP_ANTENNA_GEO = new THREE.CylinderGeometry(0.003, 0.005, 0.36, 8);
-const LAMP_BASE_GEO = new THREE.CylinderGeometry(0.095, 0.105, 0.036, 18);
-const LAMP_SHADE_GEO = new THREE.ConeGeometry(0.105, 0.12, 18, 1, true);
-const DOME_MOUNT_GEO = new THREE.CylinderGeometry(0.09, 0.1, 0.04, 18);
 const MUG_BODY_GEO = new THREE.CylinderGeometry(0.038, 0.034, 0.096, 14);
 const MUG_HANDLE_GEO = new THREE.TorusGeometry(0.022, 0.006, 8, 12, Math.PI);
 const WASTEBASKET_WALL_GEO = new THREE.CylinderGeometry(0.14, 0.105, 0.34, 16, 1, true);
@@ -174,94 +165,30 @@ export function CrtMonitorBank({
     [onInspectTerminal, terminalLabel, terminalActionText],
   );
 
-  const renderCrt = (
-    key: string,
-    pos: [number, number, number],
-    rotY: number,
-    screenMat: THREE.Material,
-  ) => (
-    <group key={key} position={pos} rotation={[0, rotY, 0]}>
-      {/* Tilt stand base */}
-      <mesh
-        position={[0, 0.02, 0]}
-        scale={[0.26, 0.035, 0.24]}
-        geometry={SHARED_BOX}
-        material={materials.crtBeige}
-        castShadow
-      />
-      <mesh position={[0, 0.06, -0.02]} geometry={CRT_NECK_GEO} material={materials.darkSteel} />
-      {/* Front CRT bezel housing */}
-      <mesh
-        position={[0, 0.25, 0.02]}
-        scale={[0.42, 0.34, 0.14]}
-        geometry={SHARED_BOX}
-        material={materials.crtBeige}
-        castShadow
-        receiveShadow
-      />
-      {/* Deep tapered CRT cathode rear housing */}
-      <mesh
-        position={[0, 0.25, -0.14]}
-        scale={[0.32, 0.25, 0.22]}
-        geometry={SHARED_BOX}
-        material={materials.crtBeige}
-        castShadow
-      />
-      {/* Recessed dark screen surround */}
-      <mesh
-        position={[0, 0.255, 0.092]}
-        scale={[0.36, 0.27, 0.012]}
-        geometry={SHARED_BOX}
-        material={materials.darkLaminate}
-      />
-      {/* Emissive phosphor screen */}
-      <mesh
-        position={[0, 0.255, 0.099]}
-        scale={[0.33, 0.24, 1]}
-        geometry={SHARED_PLANE}
-        material={screenMat}
-      />
-      {/* Static power LED indicator */}
-      <mesh
-        position={[0.16, 0.105, 0.093]}
-        scale={[0.016, 0.008, 0.006]}
-        geometry={SHARED_BOX}
-        material={SHARED_LED_GREEN_MAT}
-        raycast={noopRaycast}
-      />
-    </group>
-  );
-
   return (
     <group position={position} rotation={rotation} userData={{ interactable }}>
-      {renderCrt('crt-center', [0, 0, -0.08], 0, materials.crtMainScreen)}
-      {renderCrt('crt-left', [-0.46, 0, 0.02], 0.28, materials.crtSideScreen)}
-      {renderCrt('crt-right', [0.46, 0, 0.02], -0.28, materials.crtSideScreen)}
-
-      {/* Mechanical early-2000s keyboard */}
-      <group position={[0, 0.015, 0.26]} rotation={[0.07, 0, 0]}>
-        <mesh scale={[0.46, 0.028, 0.16]} geometry={SHARED_BOX} material={materials.crtBeige} castShadow />
-        <mesh
-          position={[0, 0.017, -0.005]}
-          scale={[0.42, 0.01, 0.12]}
-          geometry={SHARED_BOX}
-          material={materials.darkLaminate}
-        />
-      </group>
-
-      {/* Mouse pad + ball mouse */}
-      <mesh
-        position={[0.34, 0.003, 0.27]}
-        scale={[0.18, 0.006, 0.2]}
-        geometry={SHARED_BOX}
-        material={materials.baseboard}
+      <OfficeModel
+        name="securityMonitor"
+        position={[0, 0, -0.08]}
+        materials={materials}
+        materialInstances={{ 'Emissive CRT phosphor': materials.crtMainScreen }}
       />
-      <mesh
-        position={[0.34, 0.02, 0.26]}
-        scale={[0.06, 0.028, 0.1]}
-        geometry={SHARED_BOX}
-        material={materials.crtBeige}
+      <OfficeModel
+        name="securityMonitor"
+        position={[-0.46, 0, 0.02]}
+        rotation={[0, 0.28, 0]}
+        materials={materials}
+        materialInstances={{ 'Emissive CRT phosphor': materials.crtSideScreen }}
       />
+      <OfficeModel
+        name="securityMonitor"
+        position={[0.46, 0, 0.02]}
+        rotation={[0, -0.28, 0]}
+        materials={materials}
+        materialInstances={{ 'Emissive CRT phosphor': materials.crtSideScreen }}
+      />
+      {/* Sculpted early-2000s keyboard + ball mouse & desk mat aligned to desk center */}
+      <OfficeModel name="keyboardMouse" position={[0.095, 0, 0.26]} materials={materials} />
     </group>
   );
 }
@@ -294,71 +221,14 @@ export function DispatchRadioUnit({
 
   return (
     <group position={position} rotation={rotation} userData={{ interactable }}>
-      {/* Main VHF desk transceiver chassis */}
-      <mesh
-        position={[0, 0.055, 0]}
-        scale={[0.28, 0.11, 0.2]}
-        geometry={SHARED_BOX}
-        material={materials.darkSteel}
-        castShadow
-        receiveShadow
-      />
-      {/* Front angled control faceplate */}
-      <mesh
-        position={[0, 0.055, 0.102]}
-        scale={[0.26, 0.092, 0.01]}
-        geometry={SHARED_BOX}
-        material={materials.darkLaminate}
-      />
-      {/* Speaker louver grille */}
-      {[-0.08, -0.06, -0.04, -0.02].map((sx, idx) => (
-        <mesh
-          key={idx}
-          position={[sx, 0.055, 0.109]}
-          scale={[0.008, 0.058, 0.004]}
-          geometry={SHARED_BOX}
-          material={materials.baseboard}
-          raycast={noopRaycast}
-        />
-      ))}
-      {/* Amber channel readout */}
-      <mesh position={[0.055, 0.072, 0.109]} scale={[0.095, 0.028, 1]} geometry={SHARED_PLANE}>
-        <meshStandardMaterial
-          color="#d99b38"
-          emissive="#d99b38"
-          emissiveIntensity={isTransmitting ? 2.0 : 0.85}
-        />
-      </mesh>
-      {/* Volume & squelch rotary knobs */}
-      <mesh
-        position={[0.03, 0.032, 0.115]}
-        rotation={[Math.PI / 2, 0, 0]}
-        scale={[0.012, 0.016, 0.012]}
-        geometry={SHARED_CYL_12}
-        material={materials.brushedAluminum}
-        raycast={noopRaycast}
-      />
-      <mesh
-        position={[0.08, 0.032, 0.115]}
-        rotation={[Math.PI / 2, 0, 0]}
-        scale={[0.012, 0.016, 0.012]}
-        geometry={SHARED_CYL_12}
-        material={materials.brushedAluminum}
-        raycast={noopRaycast}
-      />
-      {/* Side handset cradle & microphone */}
-      <mesh
-        position={[0.165, 0.055, 0.01]}
-        scale={[0.045, 0.095, 0.14]}
-        geometry={SHARED_BOX}
-        material={materials.baseboard}
-      />
-      {/* Telescopic whip antenna */}
-      <mesh
-        position={[-0.1, 0.28, -0.06]}
-        geometry={WHIP_ANTENNA_GEO}
-        material={materials.brushedAluminum}
-        raycast={noopRaycast}
+      <OfficeModel
+        name="dispatchRadio"
+        materials={materials}
+        materialInstances={{
+          'Emissive amber readout': isTransmitting
+            ? materials.radioReadoutTx
+            : materials.radioReadoutIdle,
+        }}
       />
     </group>
   );
@@ -391,41 +261,20 @@ export function DeskLamp({
 
   return (
     <group position={position} rotation={rotation} userData={{ interactable }}>
-      {/* Weighted base */}
-      <mesh position={[0, 0.018, 0]} geometry={LAMP_BASE_GEO} material={materials.darkSteel} castShadow />
-      {/* Lower articulated arm */}
-      <mesh
-        position={[0, 0.16, -0.03]}
-        rotation={[-0.22, 0, 0]}
-        scale={[0.01, 0.28, 0.01]}
-        geometry={SHARED_CYL_10}
-        material={materials.brushedAluminum}
+      <OfficeModel
+        name="deskLamp"
+        materials={materials}
+        materialOverrides={{
+          'Emissive tungsten bulb': (
+            <meshStandardMaterial
+              color={isOn ? '#ffdfa8' : '#706c64'}
+              emissive="#ffb85c"
+              emissiveIntensity={isOn ? 2.6 : 0}
+            />
+          ),
+        }}
       />
-      {/* Upper arm */}
-      <mesh
-        position={[0, 0.34, 0.02]}
-        rotation={[0.52, 0, 0]}
-        scale={[0.009, 0.22, 0.009]}
-        geometry={SHARED_CYL_10}
-        material={materials.brushedAluminum}
-      />
-      {/* Metal conical lamp shade */}
-      <mesh
-        position={[0, 0.39, 0.1]}
-        rotation={[0.32, 0, 0]}
-        geometry={LAMP_SHADE_GEO}
-        material={materials.lampShade}
-        castShadow
-      />
-      {/* Glowing warm tungsten bulb */}
-      <mesh position={[0, 0.36, 0.105]} scale={[0.028, 0.028, 0.028]} geometry={SHARED_SPHERE_12}>
-        <meshStandardMaterial
-          color={isOn ? '#ffdfa8' : '#706c64'}
-          emissive="#ffb85c"
-          emissiveIntensity={isOn ? 2.6 : 0}
-        />
-      </mesh>
-      {/* Warm local tungsten point light (visible toggled without unmounting light object if active) */}
+      {/* Warm local tungsten point light */}
       {isOn && (
         <pointLight
           position={[0, 0.32, 0.14]}
@@ -838,27 +687,7 @@ export function CeilingVent({ materials, position = [0, 0, 0] }: PropBaseProps) 
 export function SecurityDomeCamera({ materials, position = [0, 0, 0] }: PropBaseProps) {
   return (
     <group position={position}>
-      <mesh
-        position={[0, -0.02, 0]}
-        geometry={DOME_MOUNT_GEO}
-        material={materials.crtBeige}
-        raycast={noopRaycast}
-      />
-      <mesh
-        position={[0, -0.05, 0]}
-        scale={[0.072, 0.072, 0.072]}
-        geometry={SHARED_DOME_16}
-        material={materials.darkSteel}
-        raycast={noopRaycast}
-      />
-      {/* Static red indicator */}
-      <mesh
-        position={[0.055, -0.036, 0.055]}
-        scale={[0.007, 0.007, 0.007]}
-        geometry={SHARED_SPHERE_8}
-        material={SHARED_LED_RED_MAT}
-        raycast={noopRaycast}
-      />
+      <OfficeModel name="domeCamera" materials={materials} decorative castShadow={false} />
     </group>
   );
 }
@@ -891,36 +720,13 @@ export function ExitSign({
   return (
     <group position={position} rotation={rotation}>
       {withSpillLight && <ExitSpillDriver spillRef={spillRef} />}
-      {/* Ceiling drop stem */}
-      <mesh
-        position={[0, 0.13, 0]}
-        scale={[0.012, 0.14, 0.012]}
-        geometry={SHARED_CYL_8}
-        material={materials.darkSteel}
-        raycast={noopRaycast}
-      />
-      {/* Sign housing */}
-      <mesh
-        scale={[0.42, 0.19, 0.06]}
-        geometry={SHARED_BOX}
-        material={materials.darkSteel}
-        raycast={noopRaycast}
-      />
-      {/* Front & back illuminated EXIT faces */}
-      <mesh
-        position={[0, 0, 0.032]}
-        scale={[0.37, 0.15, 1]}
-        geometry={SHARED_PLANE}
-        material={materials.exitSignFace}
-        raycast={noopRaycast}
-      />
-      <mesh
-        position={[0, 0, -0.032]}
-        rotation={[0, Math.PI, 0]}
-        scale={[0.37, 0.15, 1]}
-        geometry={SHARED_PLANE}
-        material={materials.exitSignFace}
-        raycast={noopRaycast}
+      {/* Top-center pivot offset +0.258m preserves exact sign-box placement height across Floor 14 */}
+      <OfficeModel
+        name="exitSign"
+        position={[0, 0.258, 0]}
+        materials={materials}
+        decorative
+        castShadow={false}
       />
       {/* Optional crimson emergency spill light for dark mechanical thresholds */}
       {withSpillLight && (

@@ -41,6 +41,7 @@ import {
   InstancedBankerBoxes,
   InstancedBinders,
   InstancedPaperStacks,
+  MaterialLibraryProvider,
   MeridianPlaque,
   OfficeCorkboard,
   OfficePlanter,
@@ -195,6 +196,7 @@ export function SecuritySliceEnvironment({ isSoftwareGl }: SecuritySliceEnvironm
   const H = FLOOR_HEIGHT; // 2.85m corporate floorplate height
 
   return (
+    <MaterialLibraryProvider value={materials}>
     <group>
       {/* Calibrated low-level cool/warm ambient balance (never flat white) */}
       <hemisphereLight args={['#7c8ea0', '#2b2824', 0.24]} />
@@ -897,5 +899,6 @@ export function SecuritySliceEnvironment({ isSoftwareGl }: SecuritySliceEnvironm
         recordAnomalyObservation={recordAnomalyObservation}
       />
     </group>
+    </MaterialLibraryProvider>
   );
 }

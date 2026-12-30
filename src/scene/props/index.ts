@@ -1,3 +1,4 @@
+export * from './OfficeModels';
 export * from './OfficeProps';
 export * from './FurnitureLibrary';
 export * from './ElectronicsLibrary';

@@ -15,6 +15,7 @@ import {
   SHARED_LED_RED_MAT,
 } from '../../three/sharedPropAssets';
 import type { InteractableUserData } from '../FirstPersonController';
+import { OfficeModel } from './OfficeModels';
 
 // Immortal module-scoped geometries for diegetic story stations
 const MASTER_VALVE_WHEEL_GEO = new THREE.TorusGeometry(0.14, 0.02, 8, 20);
@@ -35,7 +36,7 @@ export interface PatrolCheckpointScannerProps extends StoryPropBase {
 }
 
 /**
- * Early-2000s wall-mounted magnetic keycard patrol checkpoint reader.
+ * Early-2000s wall-mounted magnetic keycard patrol checkpoint reader (NS_KeycardScanner_01.glb).
  * Displays warm amber pilot LED until scanned, shifting to emerald green on swipe.
  * Front faces +Z.
  */
@@ -64,47 +65,13 @@ export function PatrolCheckpointScanner({
 
   return (
     <group position={position} rotation={rotation}>
-      {/* Steel wall mounting backplate */}
-      <mesh
-        position={[0, 0, 0.01]}
-        scale={[0.14, 0.22, 0.02]}
-        geometry={SHARED_BOX}
-        material={materials.darkSteel}
-        castShadow
-        raycast={noopRaycast}
-      />
-      {/* Matte charcoal scanner faceplate */}
-      <mesh
-        position={[0, 0, 0.024]}
-        scale={[0.115, 0.19, 0.012]}
-        geometry={SHARED_BOX}
-        material={materials.darkLaminate}
-        raycast={noopRaycast}
-      />
-      {/* Vertical magnetic stripe swipe groove on right edge */}
-      <mesh
-        position={[0.044, -0.01, 0.032]}
-        scale={[0.014, 0.15, 0.016]}
-        geometry={SHARED_BOX}
-        material={materials.brushedAluminum}
-        raycast={noopRaycast}
-      />
-      {/* Small brushed nameplate strip */}
-      <mesh
-        position={[-0.012, 0.056, 0.031]}
-        scale={[0.072, 0.024, 0.004]}
-        geometry={SHARED_BOX}
-        material={materials.brushedAluminum}
-        raycast={noopRaycast}
-      />
-      {/* Status LED: amber while awaiting patrol swipe, green once logged */}
-      <mesh
-        position={[-0.022, 0.012, 0.032]}
-        scale={[0.012, 0.012, 0.008]}
-        geometry={SHARED_CYL_10}
-        rotation={[Math.PI / 2, 0, 0]}
-        material={isScanned ? SHARED_LED_GREEN_MAT : SHARED_LED_AMBER_BRIGHT_MAT}
-        raycast={noopRaycast}
+      <OfficeModel
+        name="keycardScanner"
+        materials={materials}
+        decorative
+        materialInstances={{
+          'LED indicator amber': isScanned ? SHARED_LED_GREEN_MAT : SHARED_LED_AMBER_BRIGHT_MAT,
+        }}
       />
       {/* Invisible interaction proxy */}
       <mesh
@@ -124,7 +91,7 @@ export interface AuxBreakerPanelPropProps extends StoryPropBase {
 }
 
 /**
- * Interactive Electrical Closet 14-U Auxiliary Power Breaker Cabinet.
+ * Interactive Electrical Closet 14-U Auxiliary Power Breaker Cabinet (NS_BreakerPanel_01.glb).
  * Smoothly animates the heavy throw handle from TRIPPED (down) to ONLINE (up).
  * Front faces -Z (matches Closet 14-U south concrete wall placement).
  */
@@ -164,60 +131,20 @@ export function AuxBreakerPanelProp({
 
   return (
     <group position={position} rotation={rotation}>
-      {/* Heavy industrial steel cabinet */}
-      <mesh
-        scale={[0.62, 0.88, 0.1]}
-        geometry={SHARED_BOX}
-        material={materials.darkSteel}
-        castShadow
-        raycast={noopRaycast}
+      {/* Canonical +Z model rotated PI to face -Z from the south concrete wall at z = +0.05 */}
+      <OfficeModel
+        name="breakerPanel"
+        position={[0, 0, 0.05]}
+        rotation={[0, Math.PI, 0]}
+        materials={materials}
+        decorative
+        materialInstances={{
+          'LED indicator red': isRestored ? SHARED_LED_GREEN_MAT : SHARED_LED_RED_MAT,
+          'LED indicator amber': isRestored ? SHARED_LED_GREEN_MAT : SHARED_LED_AMBER_BRIGHT_MAT,
+        }}
       />
-      {/* Recessed slate breaker face */}
-      <mesh
-        position={[0, 0, -0.052]}
-        scale={[0.52, 0.76, 0.014]}
-        geometry={SHARED_BOX}
-        material={materials.darkLaminate}
-        raycast={noopRaycast}
-      />
-      {/* Yellow/black hazard header stripe */}
-      <mesh
-        position={[0, 0.3, -0.062]}
-        scale={[0.38, 0.055, 0.008]}
-        geometry={SHARED_BOX}
-        material={materials.hazardBeam}
-        raycast={noopRaycast}
-      />
-      {/* Bus status pilot lamp (Red/Amber tripped -> Green online) */}
-      <mesh
-        position={[-0.16, 0.18, -0.064]}
-        rotation={[Math.PI / 2, 0, 0]}
-        scale={[0.018, 0.014, 0.018]}
-        geometry={SHARED_CYL_12}
-        material={isRestored ? SHARED_LED_GREEN_MAT : SHARED_LED_RED_MAT}
-        raycast={noopRaycast}
-      />
-      <mesh
-        position={[-0.1, 0.18, -0.064]}
-        rotation={[Math.PI / 2, 0, 0]}
-        scale={[0.014, 0.012, 0.014]}
-        geometry={SHARED_CYL_12}
-        material={isRestored ? SHARED_LED_GREEN_MAT : SHARED_LED_AMBER_BRIGHT_MAT}
-        raycast={noopRaycast}
-      />
-      {/* Row of miniature branch circuit toggles */}
-      {[-0.12, -0.04, 0.04, 0.12].map((bx, i) => (
-        <mesh
-          key={i}
-          position={[bx, -0.14, -0.064]}
-          scale={[0.045, 0.075, 0.016]}
-          geometry={SHARED_BOX}
-          material={materials.brushedAluminum}
-          raycast={noopRaycast}
-        />
-      ))}
-      {/* Main heavy articulated throw lever on right side */}
-      <group ref={handlePivotRef} position={[0.16, 0.06, -0.06]}>
+      {/* Main heavy articulated throw lever seated on the cabinet's brushed mounting boss */}
+      <group ref={handlePivotRef} position={[-0.175, 0.06, -0.08]}>
         <mesh
           position={[0, 0, -0.05]}
           scale={[0.022, 0.022, 0.11]}

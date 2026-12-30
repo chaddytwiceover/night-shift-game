@@ -136,6 +136,14 @@ export interface ProceduralTextureBundle {
   printerPanel: THREE.CanvasTexture;
   workstationScreen: THREE.CanvasTexture;
   lockerLouvers: THREE.CanvasTexture;
+  paintedSteelWearBump: THREE.CanvasTexture;
+  paintedSteelWearRoughness: THREE.CanvasTexture;
+  agedPolymerBump: THREE.CanvasTexture;
+  agedPolymerRoughness: THREE.CanvasTexture;
+  laminateGrainBump: THREE.CanvasTexture;
+  radioFaceplate: THREE.CanvasTexture;
+  scannerFaceplate: THREE.CanvasTexture;
+  hoarfrostBump: THREE.CanvasTexture;
   dispose: () => void;
 }
 
@@ -1389,6 +1397,196 @@ export function createProceduralTextureBundle(maxAnisotropy: number): Procedural
   }
   const lockerLouvers = track(finalizeTexture(lckC, { srgb: true, maxAnisotropy }));
 
+  // 25. Painted / Powder-Coated Steel Micro-Wear (orange-peel bump + scuff roughness breakup)
+  const [stWearB, stWearBCtx] = makeCanvas(256, 256);
+  const [stWearR, stWearRCtx] = makeCanvas(256, 256);
+  {
+    const rand = mulberry32(4101);
+    stWearBCtx.fillStyle = '#808080';
+    stWearBCtx.fillRect(0, 0, 256, 256);
+    // Roughness map centered around ~0.88 multiplier so base roughness can stay tuned per material
+    stWearRCtx.fillStyle = '#dadada';
+    stWearRCtx.fillRect(0, 0, 256, 256);
+
+    const bImg = stWearBCtx.getImageData(0, 0, 256, 256);
+    const rImg = stWearRCtx.getImageData(0, 0, 256, 256);
+    for (let i = 0; i < 6500; i++) {
+      const x = (rand() * 256) | 0;
+      const y = (rand() * 256) | 0;
+      const v = 112 + ((rand() * 34) | 0);
+      fillRectGray(bImg, x, y, 2, 2, v);
+      const rv = 192 + ((rand() * 54) | 0);
+      fillRectGray(rImg, x, y, 3, 3, rv);
+    }
+    stWearBCtx.putImageData(bImg, 0, 0);
+    stWearRCtx.putImageData(rImg, 0, 0);
+
+    // Subtle handling scuffs & hairline scratches that catch grazing flashlight speculars
+    for (let i = 0; i < 42; i++) {
+      const sx = rand() * 256;
+      const sy = rand() * 256;
+      const len = 10 + rand() * 28;
+      const ang = (rand() - 0.5) * 1.4;
+      stWearBCtx.strokeStyle = rand() > 0.5 ? 'rgba(60,60,60,0.45)' : 'rgba(195,195,195,0.35)';
+      stWearBCtx.lineWidth = 1;
+      stWearBCtx.beginPath();
+      stWearBCtx.moveTo(sx, sy);
+      stWearBCtx.lineTo(sx + Math.cos(ang) * len, sy + Math.sin(ang) * len);
+      stWearBCtx.stroke();
+
+      stWearRCtx.strokeStyle = 'rgba(138,138,138,0.55)';
+      stWearRCtx.lineWidth = 1.5;
+      stWearRCtx.beginPath();
+      stWearRCtx.moveTo(sx, sy);
+      stWearRCtx.lineTo(sx + Math.cos(ang) * len, sy + Math.sin(ang) * len);
+      stWearRCtx.stroke();
+    }
+  }
+  const paintedSteelWearBump = track(
+    finalizeTexture(stWearB, { srgb: false, repeatX: 2, repeatY: 2, maxAnisotropy }),
+  );
+  const paintedSteelWearRoughness = track(
+    finalizeTexture(stWearR, { srgb: false, repeatX: 2, repeatY: 2, maxAnisotropy }),
+  );
+
+  // 26. Molded Early-2000s ABS Polymer Grain (subtle matte speckle + finger-oil sheen breakup)
+  const [polyB, polyBCtx] = makeCanvas(256, 256);
+  const [polyR, polyRCtx] = makeCanvas(256, 256);
+  {
+    const rand = mulberry32(4102);
+    polyBCtx.fillStyle = '#808080';
+    polyBCtx.fillRect(0, 0, 256, 256);
+    polyRCtx.fillStyle = '#d8d8d8';
+    polyRCtx.fillRect(0, 0, 256, 256);
+
+    const bImg = polyBCtx.getImageData(0, 0, 256, 256);
+    const rImg = polyRCtx.getImageData(0, 0, 256, 256);
+    for (let i = 0; i < 8200; i++) {
+      const x = (rand() * 256) | 0;
+      const y = (rand() * 256) | 0;
+      const v = 114 + ((rand() * 28) | 0);
+      fillRectGray(bImg, x, y, 2, 2, v);
+      const rv = 200 + ((rand() * 44) | 0);
+      fillRectGray(rImg, x, y, 2, 2, rv);
+    }
+    polyBCtx.putImageData(bImg, 0, 0);
+    polyRCtx.putImageData(rImg, 0, 0);
+
+    // Subtle soft hand-oil sheen patches (lower roughness in blotches)
+    for (let i = 0; i < 14; i++) {
+      const cx = rand() * 256;
+      const cy = rand() * 256;
+      const rad = 18 + rand() * 34;
+      const g = polyRCtx.createRadialGradient(cx, cy, 2, cx, cy, rad);
+      g.addColorStop(0, 'rgba(150,150,150,0.45)');
+      g.addColorStop(1, 'rgba(216,216,216,0)');
+      polyRCtx.fillStyle = g;
+      polyRCtx.fillRect(cx - rad, cy - rad, rad * 2, rad * 2);
+    }
+  }
+  const agedPolymerBump = track(
+    finalizeTexture(polyB, { srgb: false, repeatX: 3, repeatY: 3, maxAnisotropy }),
+  );
+  const agedPolymerRoughness = track(
+    finalizeTexture(polyR, { srgb: false, repeatX: 3, repeatY: 3, maxAnisotropy }),
+  );
+
+  // 27. Institutional Melamine Laminate Micro-Speckle Bump
+  const [lamB, lamBCtx] = makeCanvas(256, 256);
+  {
+    const rand = mulberry32(4103);
+    lamBCtx.fillStyle = '#808080';
+    lamBCtx.fillRect(0, 0, 256, 256);
+    const lImg = lamBCtx.getImageData(0, 0, 256, 256);
+    for (let i = 0; i < 5500; i++) {
+      const x = (rand() * 256) | 0;
+      const y = (rand() * 256) | 0;
+      fillRectGray(lImg, x, y, 2, 2, 118 + ((rand() * 22) | 0));
+    }
+    lamBCtx.putImageData(lImg, 0, 0);
+  }
+  const laminateGrainBump = track(
+    finalizeTexture(lamB, { srgb: false, repeatX: 3, repeatY: 3, maxAnisotropy }),
+  );
+
+  // 28. VHF Dispatch Radio Amber Backlit Frequency LCD (Ch. 04)
+  const [radC, radCtx] = makeCanvas(256, 96);
+  {
+    const bg = radCtx.createLinearGradient(0, 0, 0, 96);
+    bg.addColorStop(0, '#c88928');
+    bg.addColorStop(1, '#9e681c');
+    radCtx.fillStyle = bg;
+    radCtx.fillRect(0, 0, 256, 96);
+
+    radCtx.strokeStyle = 'rgba(35,22,8,0.55)';
+    radCtx.lineWidth = 4;
+    radCtx.strokeRect(4, 4, 248, 88);
+
+    // Signal strength bar ticks along top
+    for (let i = 0; i < 10; i++) {
+      radCtx.fillStyle = i < 7 ? '#261808' : 'rgba(38,24,8,0.22)';
+      radCtx.fillRect(14 + i * 14, 14, 10, 8);
+    }
+    radCtx.fillStyle = '#241506';
+    radCtx.font = '700 13px "IBM Plex Mono", monospace';
+    radCtx.fillText('VHF-HI', 180, 23);
+
+    radCtx.font = '700 32px "IBM Plex Mono", monospace';
+    radCtx.fillText('CH 04', 14, 62);
+    radCtx.font = '600 15px "IBM Plex Mono", monospace';
+    radCtx.fillText('154.600 MHz', 132, 58);
+
+    radCtx.font = '600 11px "IBM Plex Mono", monospace';
+    radCtx.fillText('MERIDIAN DISPATCH · SQL', 14, 82);
+  }
+  const radioFaceplate = track(finalizeTexture(radC, { srgb: true, maxAnisotropy }));
+
+  // 29. Patrol Checkpoint Magnetic Keycard Scanner Brushed Aluminum Nameplate
+  const [scnC, scnCtx] = makeCanvas(256, 128);
+  {
+    scnCtx.fillStyle = '#9aa0a4';
+    scnCtx.fillRect(0, 0, 256, 128);
+    for (let y = 0; y < 128; y += 2) {
+      scnCtx.fillStyle = y % 4 === 0 ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.05)';
+      scnCtx.fillRect(0, y, 256, 1);
+    }
+    scnCtx.fillStyle = '#23292f';
+    scnCtx.fillRect(10, 10, 236, 36);
+    scnCtx.fillStyle = '#d9dee2';
+    scnCtx.font = '700 19px "Barlow Condensed", sans-serif';
+    scnCtx.fillText('MERIDIAN SEC-CHECK', 22, 34);
+
+    scnCtx.fillStyle = '#1f252b';
+    scnCtx.font = '700 14px "IBM Plex Mono", monospace';
+    scnCtx.fillText('FLOOR 14 PATROL', 22, 74);
+    scnCtx.font = '600 13px "IBM Plex Mono", monospace';
+    scnCtx.fillStyle = '#333b42';
+    scnCtx.fillText('SWIPE BADGE  >>>', 22, 104);
+
+    scnCtx.strokeStyle = '#3a4248';
+    scnCtx.lineWidth = 4;
+    scnCtx.strokeRect(4, 4, 248, 120);
+  }
+  const scannerFaceplate = track(finalizeTexture(scnC, { srgb: true, maxAnisotropy }));
+
+  // 30. Suite 1408 Crystalline Hoarfrost Bump (V0.5 Frost Variations Ready)
+  const [frB, frBCtx] = makeCanvas(256, 256);
+  {
+    const rand = mulberry32(4105);
+    frBCtx.fillStyle = '#707070';
+    frBCtx.fillRect(0, 0, 256, 256);
+    const fImg = frBCtx.getImageData(0, 0, 256, 256);
+    for (let i = 0; i < 9000; i++) {
+      const x = (rand() * 256) | 0;
+      const y = (rand() * 256) | 0;
+      fillRectGray(fImg, x, y, 2, 2, rand() > 0.45 ? 165 + ((rand() * 70) | 0) : 65 + ((rand() * 45) | 0));
+    }
+    frBCtx.putImageData(fImg, 0, 0);
+  }
+  const hoarfrostBump = track(
+    finalizeTexture(frB, { srgb: false, repeatX: 2, repeatY: 2, maxAnisotropy }),
+  );
+
   return {
     carpetColor,
     carpetBump,
@@ -1422,6 +1620,14 @@ export function createProceduralTextureBundle(maxAnisotropy: number): Procedural
     printerPanel,
     workstationScreen,
     lockerLouvers,
+    paintedSteelWearBump,
+    paintedSteelWearRoughness,
+    agedPolymerBump,
+    agedPolymerRoughness,
+    laminateGrainBump,
+    radioFaceplate,
+    scannerFaceplate,
+    hoarfrostBump,
     dispose: () => {
       created.forEach((t) => t.dispose());
     },

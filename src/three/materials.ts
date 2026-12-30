@@ -46,6 +46,12 @@ export interface MaterialLibrary {
   paperWhite: THREE.MeshStandardMaterial;
   binderCover: THREE.MeshStandardMaterial;
   ceramicWhite: THREE.MeshStandardMaterial;
+  radioReadoutIdle: THREE.MeshStandardMaterial;
+  radioReadoutTx: THREE.MeshStandardMaterial;
+  scannerNameplate: THREE.MeshStandardMaterial;
+  smokedDomeAcrylic: THREE.MeshPhysicalMaterial;
+  /** Canonical V0.1/V0.3/V0.5 GLB material-slot bindings keyed by exact Blender material name */
+  glbSlotMaterials: Record<string, THREE.Material>;
   dispose: () => void;
 }
 
@@ -103,8 +109,10 @@ export function createMaterialLibrary(
   const baseboard = reg(
     new THREE.MeshStandardMaterial({
       color: '#25292e',
-      roughness: 0.52,
-      metalness: 0.08,
+      bumpMap: textures.agedPolymerBump,
+      bumpScale: 0.0025,
+      roughness: 0.56,
+      metalness: 0.06,
     }),
   );
 
@@ -121,8 +129,10 @@ export function createMaterialLibrary(
   const darkLaminate = reg(
     new THREE.MeshStandardMaterial({
       color: '#2b3036',
-      roughness: 0.44,
-      metalness: 0.14,
+      bumpMap: textures.laminateGrainBump,
+      bumpScale: 0.0025,
+      roughness: 0.48,
+      metalness: 0.12,
     }),
   );
 
@@ -138,23 +148,31 @@ export function createMaterialLibrary(
   const darkSteel = reg(
     new THREE.MeshStandardMaterial({
       map: textures.metalBrushed,
+      bumpMap: textures.paintedSteelWearBump,
+      bumpScale: 0.0045,
+      roughnessMap: textures.paintedSteelWearRoughness,
       color: '#3a4148',
-      roughness: 0.38,
-      metalness: 0.72,
+      roughness: 0.44,
+      metalness: 0.68,
     }),
   );
 
   const crtBeige = reg(
     new THREE.MeshStandardMaterial({
-      color: '#9e9b8e',
-      roughness: 0.58,
-      metalness: 0.06,
+      color: '#a19d8f',
+      bumpMap: textures.agedPolymerBump,
+      bumpScale: 0.0035,
+      roughnessMap: textures.agedPolymerRoughness,
+      roughness: 0.64,
+      metalness: 0.04,
     }),
   );
 
   const chairFabric = reg(
     new THREE.MeshStandardMaterial({
       color: '#252b31',
+      bumpMap: textures.cubicleFabricBump,
+      bumpScale: 0.009,
       roughness: 0.92,
       metalness: 0.02,
     }),
@@ -252,16 +270,23 @@ export function createMaterialLibrary(
   const switchPlastic = reg(
     new THREE.MeshStandardMaterial({
       color: '#cbc8bc',
-      roughness: 0.42,
+      bumpMap: textures.agedPolymerBump,
+      bumpScale: 0.0025,
+      roughnessMap: textures.agedPolymerRoughness,
+      roughness: 0.48,
       metalness: 0.04,
     }),
   );
 
   const lampShade = reg(
     new THREE.MeshStandardMaterial({
-      color: '#2d3c34',
-      roughness: 0.32,
-      metalness: 0.52,
+      color: '#2e3d35',
+      bumpMap: textures.paintedSteelWearBump,
+      bumpScale: 0.0035,
+      roughnessMap: textures.paintedSteelWearRoughness,
+      roughness: 0.36,
+      metalness: 0.48,
+      side: THREE.DoubleSide,
     }),
   );
 
@@ -275,9 +300,12 @@ export function createMaterialLibrary(
 
   const fireRed = reg(
     new THREE.MeshStandardMaterial({
-      color: '#8f2922',
-      roughness: 0.34,
-      metalness: 0.45,
+      color: '#8e2a23',
+      bumpMap: textures.paintedSteelWearBump,
+      bumpScale: 0.0045,
+      roughnessMap: textures.paintedSteelWearRoughness,
+      roughness: 0.38,
+      metalness: 0.38,
     }),
   );
 
@@ -468,6 +496,237 @@ export function createMaterialLibrary(
     }),
   );
 
+  // --- Canonical Early-2000s Worn Realism GLB Slot Materials (mirrors tools/blender/palette.json) ---
+  const radioReadoutIdle = reg(
+    new THREE.MeshStandardMaterial({
+      map: textures.radioFaceplate,
+      emissiveMap: textures.radioFaceplate,
+      emissive: new THREE.Color('#d99b38'),
+      emissiveIntensity: 0.9,
+      roughness: 0.25,
+      metalness: 0.0,
+    }),
+  );
+
+  const radioReadoutTx = reg(
+    new THREE.MeshStandardMaterial({
+      map: textures.radioFaceplate,
+      emissiveMap: textures.radioFaceplate,
+      emissive: new THREE.Color('#ffb542'),
+      emissiveIntensity: 2.1,
+      roughness: 0.22,
+      metalness: 0.0,
+    }),
+  );
+
+  const scannerNameplate = reg(
+    new THREE.MeshStandardMaterial({
+      map: textures.scannerFaceplate,
+      roughness: 0.38,
+      metalness: 0.45,
+    }),
+  );
+
+  const smokedDomeAcrylic = reg(
+    new THREE.MeshPhysicalMaterial({
+      color: '#1f2226',
+      roughness: 0.08,
+      metalness: 0.08,
+      clearcoat: isSoftwareGl ? 0 : 0.85,
+      clearcoatRoughness: 0.06,
+      envMapIntensity: 1.5,
+      ior: 1.5,
+      reflectivity: 0.9,
+      transparent: true,
+      opacity: isSoftwareGl ? 0.72 : 0.78,
+      depthWrite: false,
+    }),
+  );
+
+  const glbSlotMaterials: Record<string, THREE.Material> = {
+    // V0.1 Preserved Slots (retrofitted with subtle micro-wear bump & roughness)
+    'Office putty': reg(
+      new THREE.MeshStandardMaterial({
+        color: '#aaa89b',
+        bumpMap: textures.agedPolymerBump,
+        bumpScale: 0.004,
+        roughnessMap: textures.agedPolymerRoughness,
+        roughness: 0.68,
+        metalness: 0.0,
+      }),
+    ),
+    'Warm gray laminate': reg(
+      new THREE.MeshStandardMaterial({
+        color: '#b8b1a2',
+        bumpMap: textures.laminateGrainBump,
+        bumpScale: 0.003,
+        roughness: 0.68,
+        metalness: 0.0,
+      }),
+    ),
+    'Sage upholstery': reg(
+      new THREE.MeshStandardMaterial({
+        color: '#617269',
+        bumpMap: textures.cubicleFabricBump,
+        bumpScale: 0.011,
+        roughness: 0.92,
+        metalness: 0.0,
+      }),
+    ),
+    'Slate upholstery': reg(
+      new THREE.MeshStandardMaterial({
+        color: '#535f6c',
+        bumpMap: textures.cubicleFabricBump,
+        bumpScale: 0.01,
+        roughness: 0.92,
+        metalness: 0.0,
+      }),
+    ),
+    'Powder coated steel': reg(
+      new THREE.MeshStandardMaterial({
+        color: '#7c8484',
+        bumpMap: textures.paintedSteelWearBump,
+        bumpScale: 0.005,
+        roughnessMap: textures.paintedSteelWearRoughness,
+        roughness: 0.5,
+        metalness: 0.35,
+      }),
+    ),
+    'Brushed steel': reg(
+      new THREE.MeshStandardMaterial({
+        map: textures.metalBrushed,
+        color: '#a8adb1',
+        roughness: 0.3,
+        metalness: 0.78,
+      }),
+    ),
+    'Charcoal polymer': reg(
+      new THREE.MeshStandardMaterial({
+        color: '#2f3337',
+        bumpMap: textures.agedPolymerBump,
+        bumpScale: 0.004,
+        roughnessMap: textures.agedPolymerRoughness,
+        roughness: 0.58,
+        metalness: 0.0,
+      }),
+    ),
+    Rubber: reg(
+      new THREE.MeshStandardMaterial({
+        color: '#212325',
+        bumpMap: textures.agedPolymerBump,
+        bumpScale: 0.005,
+        roughness: 0.88,
+        metalness: 0.0,
+      }),
+    ),
+    'Frosted diffuser': reg(
+      new THREE.MeshStandardMaterial({
+        color: '#e4e4d7',
+        roughness: 0.44,
+        metalness: 0.0,
+      }),
+    ),
+    'Inactive screen': reg(
+      new THREE.MeshStandardMaterial({
+        color: '#252e31',
+        roughness: 0.2,
+        metalness: 0.05,
+      }),
+    ),
+
+    // V0.3 Security Equipment Slots
+    'Aged CRT beige': crtBeige,
+    'Hammered enamel steel': reg(
+      new THREE.MeshStandardMaterial({
+        color: '#50575e',
+        bumpMap: textures.paintedSteelWearBump,
+        bumpScale: 0.007,
+        roughnessMap: textures.paintedSteelWearRoughness,
+        roughness: 0.46,
+        metalness: 0.58,
+      }),
+    ),
+    'Dark enamel shade': lampShade,
+    'Safety crimson paint': fireRed,
+    'Hazard yellow stripe': hazardBeam,
+    'Smoked dome acrylic': smokedDomeAcrylic,
+    'Fluted strobe lens': reg(
+      new THREE.MeshStandardMaterial({
+        color: '#ae2b26',
+        emissive: new THREE.Color('#ff2418'),
+        emissiveIntensity: 0.4,
+        roughness: 0.18,
+        metalness: 0.05,
+      }),
+    ),
+    'Emissive CRT phosphor': crtMainScreen,
+    'Emissive amber readout': radioReadoutIdle,
+    'Emissive exit face': exitSignFace,
+    'Emissive halogen lens': reg(
+      new THREE.MeshStandardMaterial({
+        color: '#ffd1b3',
+        emissive: new THREE.Color('#ff703d'),
+        emissiveIntensity: 1.5,
+        roughness: 0.18,
+        metalness: 0.0,
+      }),
+    ),
+    'Emissive tungsten bulb': reg(
+      new THREE.MeshStandardMaterial({
+        color: '#ffdfa8',
+        emissive: new THREE.Color('#ffb85c'),
+        emissiveIntensity: 2.4,
+        roughness: 0.2,
+        metalness: 0.0,
+      }),
+    ),
+    'LED indicator green': reg(
+      new THREE.MeshStandardMaterial({
+        color: '#4eb87d',
+        emissive: new THREE.Color('#4eb87d'),
+        emissiveIntensity: 1.4,
+        roughness: 0.2,
+      }),
+    ),
+    'LED indicator red': reg(
+      new THREE.MeshStandardMaterial({
+        color: '#c94a3f',
+        emissive: new THREE.Color('#c94a3f'),
+        emissiveIntensity: 1.6,
+        roughness: 0.2,
+      }),
+    ),
+    'LED indicator amber': reg(
+      new THREE.MeshStandardMaterial({
+        color: '#d99b38',
+        emissive: new THREE.Color('#d99b38'),
+        emissiveIntensity: 1.4,
+        roughness: 0.2,
+      }),
+    ),
+    'Scanner nameplate': scannerNameplate,
+
+    // V0.5 Horror & Suite 1408 Frost Modifiers (Ready for V0.5 Pack)
+    'Hoarfrost rime': reg(
+      new THREE.MeshStandardMaterial({
+        color: '#c3dce8',
+        bumpMap: textures.hoarfrostBump,
+        bumpScale: 0.012,
+        roughness: 0.26,
+        metalness: 0.05,
+      }),
+    ),
+    'Ballast soot scorch': reg(
+      new THREE.MeshStandardMaterial({
+        color: '#292827',
+        bumpMap: textures.agedPolymerBump,
+        bumpScale: 0.008,
+        roughness: 0.94,
+        metalness: 0.0,
+      }),
+    ),
+  };
+
   return {
     textures,
     carpet,
@@ -513,6 +772,11 @@ export function createMaterialLibrary(
     paperWhite,
     binderCover,
     ceramicWhite,
+    radioReadoutIdle,
+    radioReadoutTx,
+    scannerNameplate,
+    smokedDomeAcrylic,
+    glbSlotMaterials,
     dispose: () => {
       mats.forEach((m) => m.dispose());
       textures.dispose();
