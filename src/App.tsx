@@ -1,7 +1,8 @@
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
-import { Canvas } from '@react-three/fiber';
+import { Canvas, useFrame } from '@react-three/fiber';
 import { Physics } from '@react-three/rapier';
+import { BootLoadingScreen, useAssetLoadingTracker } from './components/BootLoadingScreen';
 import { EndingOverlay } from './components/EndingOverlay';
 import { GameHud } from './components/GameHud';
 import { MemoModal } from './components/MemoModal';
@@ -18,6 +19,36 @@ import { SecuritySliceEnvironment } from './scene/SecuritySliceEnvironment';
 import { useGameStore } from './state/useGameStore';
 import { detectWebGLCapabilities } from './utils/webgl';
 
+interface SceneReadySignalProps {
+  onMounted: () => void;
+  onWarmed: () => void;
+}
+
+/**
+ * Lives inside `<Suspense>` alongside Floor 14 so it only mounts once all GLBs and Rapier WASM
+ * have resolved, then waits two rendered WebGL frames so shaders & IBL are painted before
+ * lifting the BootLoadingScreen veil.
+ */
+function SceneReadySignal({ onMounted, onWarmed }: SceneReadySignalProps) {
+  const framesRef = useRef(0);
+  const warmedRef = useRef(false);
+
+  useEffect(() => {
+    onMounted();
+  }, [onMounted]);
+
+  useFrame(() => {
+    if (warmedRef.current) return;
+    framesRef.current += 1;
+    if (framesRef.current >= 2) {
+      warmedRef.current = true;
+      onWarmed();
+    }
+  });
+
+  return null;
+}
+
 export default function App() {
   const mode = useGameStore((s) => s.mode);
   const fov = useGameStore((s) => s.settings.fov);
@@ -26,12 +57,31 @@ export default function App() {
 
   const canvasElRef = useRef<HTMLCanvasElement | null>(null);
   const [contextLost, setContextLost] = useState(false);
+  const [sceneMounted, setSceneMounted] = useState(false);
+  const [framesWarmed, setFramesWarmed] = useState(false);
+  const [bootComplete, setBootComplete] = useState(false);
+  const [enteringShift, setEnteringShift] = useState(false);
 
   const caps = useMemo(() => detectWebGLCapabilities(), []);
+  const bootState = useAssetLoadingTracker(sceneMounted, framesWarmed);
 
   useEffect(() => {
     void hydrateFromStorage();
   }, [hydrateFromStorage]);
+
+  // Safety fallback: if WebGL context is throttled in a background tab, never lock out the title
+  useEffect(() => {
+    if (bootComplete) return;
+    const timeout = window.setTimeout(() => {
+      setSceneMounted(true);
+      setFramesWarmed(true);
+    }, 8000);
+    return () => window.clearTimeout(timeout);
+  }, [bootComplete]);
+
+  const handleSceneMounted = useCallback(() => setSceneMounted(true), []);
+  const handleSceneWarmed = useCallback(() => setFramesWarmed(true), []);
+  const handleBootFadeComplete = useCallback(() => setBootComplete(true), []);
 
   const requestPointerLock = useCallback(() => {
     if (useGameStore.getState().settings.touchControls) return;
@@ -48,6 +98,15 @@ export default function App() {
       // Safe no-op if browser blocks pointer lock outside gesture
     }
   }, []);
+
+  const handleEnterShiftFromTitle = useCallback(() => {
+    // Brief dark shutter pulse so camera handoff from title framing to first-person feels cinematic
+    setEnteringShift(true);
+    requestPointerLock();
+    window.setTimeout(() => {
+      setEnteringShift(false);
+    }, 360);
+  }, [requestPointerLock]);
 
   const handleCanvasCreated = useCallback((state: { gl: THREE.WebGLRenderer }) => {
     const dom = state.gl.domElement;
@@ -114,7 +173,7 @@ export default function App() {
               fov,
               near: 0.08,
               far: 38,
-              position: [-1.35, 1.56, 1.65],
+              position: [-1.14, 1.46, 1.72],
             }}
             onCreated={handleCanvasCreated}
           >
@@ -123,6 +182,7 @@ export default function App() {
               <Physics gravity={[0, -18, 0]} timeStep="vary" paused={mode !== 'playing'}>
                 <FirstPersonController isSoftwareGl={caps.isSoftwareGl} />
                 <SecuritySliceEnvironment isSoftwareGl={caps.isSoftwareGl} />
+                <SceneReadySignal onMounted={handleSceneMounted} onWarmed={handleSceneWarmed} />
               </Physics>
             </Suspense>
           </Canvas>
@@ -133,12 +193,29 @@ export default function App() {
         <TouchControls />
         <PerfOverlay />
 
-        {mode === 'title' && <TitleOverlay onEnterPlay={requestPointerLock} />}
+        {mode === 'title' && (
+          <TitleOverlay
+            isReady={bootState.sceneReady}
+            onEnterPlay={handleEnterShiftFromTitle}
+          />
+        )}
         {mode === 'paused' && <PauseSettingsModal onResumePlay={requestPointerLock} />}
         {mode === 'inspecting' && <MemoModal onCloseReturnToPlay={requestPointerLock} />}
         {mode === 'radio' && <RadioModal onCloseReturnToPlay={requestPointerLock} />}
         {mode === 'log' && <ShiftLogModal onCloseReturnToPlay={requestPointerLock} />}
         {mode === 'ending' && <EndingOverlay onContinueExploring={requestPointerLock} />}
+
+        {/* Cinematic transition shutter when entering shift from title */}
+        <div
+          className={`pointer-events-none fixed inset-0 z-40 bg-[#050709] transition-opacity duration-350 ease-out ${
+            enteringShift ? 'opacity-90' : 'opacity-0'
+          }`}
+        />
+
+        {/* Real asset/shader boot veil — lifts smoothly once Floor 14 is rendered & warm */}
+        {!bootComplete && (
+          <BootLoadingScreen bootState={bootState} onFadeComplete={handleBootFadeComplete} />
+        )}
 
         {contextLost && (
           <div className="fixed inset-0 z-40 flex items-center justify-center bg-[#080A0C]/95 p-6 text-[#E6E8EA]">

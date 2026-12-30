@@ -112,6 +112,7 @@ export function FirstPersonController({ isSoftwareGl }: FirstPersonControllerPro
   }, []);
 
   const keysRef = useRef<Record<string, boolean>>({});
+  const titlePointerRef = useRef({ targetX: 0, targetY: 0, curX: 0, curY: 0 });
   const yawRef = useRef(SPAWN_YAW);
   const pitchRef = useRef(SPAWN_PITCH);
   const crouchWantedRef = useRef(false);
@@ -269,10 +270,22 @@ export function FirstPersonController({ isSoftwareGl }: FirstPersonControllerPro
 
     const onBlur = () => {
       keysRef.current = {};
+      titlePointerRef.current.targetX = 0;
+      titlePointerRef.current.targetY = 0;
+    };
+
+    const onTitlePointerMove = (event: PointerEvent) => {
+      if (event.pointerType !== 'mouse') return;
+      if (useGameStore.getState().mode !== 'title') return;
+      const w = window.innerWidth || 1;
+      const h = window.innerHeight || 1;
+      titlePointerRef.current.targetX = (event.clientX / w - 0.5) * 2;
+      titlePointerRef.current.targetY = (event.clientY / h - 0.5) * 2;
     };
 
     document.addEventListener('pointerlockchange', onPointerLockChange);
     document.addEventListener('mousemove', onMouseMove);
+    window.addEventListener('pointermove', onTitlePointerMove, { passive: true });
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('keyup', onKeyUp);
     window.addEventListener('blur', onBlur);
@@ -280,6 +293,7 @@ export function FirstPersonController({ isSoftwareGl }: FirstPersonControllerPro
     return () => {
       document.removeEventListener('pointerlockchange', onPointerLockChange);
       document.removeEventListener('mousemove', onMouseMove);
+      window.removeEventListener('pointermove', onTitlePointerMove);
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
       window.removeEventListener('blur', onBlur);
@@ -291,11 +305,27 @@ export function FirstPersonController({ isSoftwareGl }: FirstPersonControllerPro
     const store = useGameStore.getState();
     const perspCam = camera as THREE.PerspectiveCamera;
 
-    // Cinematic atmospheric framing while on Title Screen
+    // Cinematic atmospheric framing while on Title Screen (responsive for desktop & mobile portrait)
     if (store.mode === 'title') {
       const t = frameState.clock.elapsedTime;
-      camera.position.set(-1.35 + Math.sin(t * 0.14) * 0.08, 1.56, 1.65);
-      camera.lookAt(2.2, 1.28, -0.55);
+      const ptr = titlePointerRef.current;
+      ptr.curX = THREE.MathUtils.damp(ptr.curX, ptr.targetX, 3.2, dt);
+      ptr.curY = THREE.MathUtils.damp(ptr.curY, ptr.targetY, 3.2, dt);
+
+      const isPortrait = perspCam.aspect < 1.0;
+      const baseX = isPortrait ? -0.92 : -1.14;
+      const baseY = isPortrait ? 1.52 : 1.46;
+      const baseZ = isPortrait ? 2.02 : 1.72;
+      const lookX = isPortrait ? 0.92 : 1.18;
+      const lookY = isPortrait ? 0.92 : 1.04;
+      const lookZ = isPortrait ? -0.22 : -0.34;
+
+      const driftX = Math.sin(t * 0.16) * 0.065 + ptr.curX * 0.085;
+      const driftY = Math.sin(t * 0.24 + 0.8) * 0.022 - ptr.curY * 0.04;
+      const driftZ = Math.cos(t * 0.12) * 0.035;
+
+      camera.position.set(baseX + driftX, baseY + driftY, baseZ + driftZ);
+      camera.lookAt(lookX + ptr.curX * 0.05, lookY - ptr.curY * 0.035, lookZ);
       if (spotLightRef.current) {
         spotLightRef.current.intensity = 0;
       }

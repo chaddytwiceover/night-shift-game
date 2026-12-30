@@ -6,29 +6,89 @@
       name="viewport"
       content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
     />
+    <meta name="theme-color" content="#07090B" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="NIGHT SHIFT" />
     <title>NIGHT SHIFT: The Last Employee</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta
       name="description"
-      content="An original browser-based first-person psychological horror game set overnight inside Floor 14 of Meridian Actuarial & Records Corp."
+      content="An atmospheric first-person psychological horror game set overnight inside Floor 14 of Meridian Actuarial & Records Corp."
     />
     <meta property="og:title" content="NIGHT SHIFT: The Last Employee" />
     <meta
       property="og:description"
-      content="An original browser-based first-person psychological horror game set overnight inside Floor 14 of Meridian Actuarial & Records Corp."
+      content="An atmospheric first-person psychological horror game set overnight inside Floor 14 of Meridian Actuarial & Records Corp."
     />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Public+Sans:wght@400;500;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Public+Sans:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
+    <style>
+      /* Instant zero-FOUC pre-JS boot curtain handed off seamlessly to React BootLoadingScreen */
+      #preboot-curtain {
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        background: radial-gradient(ellipse at 50% 42%, #11161c 0%, #07090b 72%);
+        color: #e6e8ea;
+        font-family: "IBM Plex Mono", ui-monospace, monospace;
+        padding: 24px;
+        transition: opacity 280ms ease;
+      }
+      #preboot-curtain .pb-kicker {
+        font-size: 11px;
+        letter-spacing: 0.24em;
+        color: #8c96a0;
+        text-transform: uppercase;
+      }
+      #preboot-curtain .pb-title {
+        margin-top: 10px;
+        font-family: "Barlow Condensed", system-ui, sans-serif;
+        font-size: clamp(2.4rem, 7vw, 3.6rem);
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        line-height: 0.95;
+        color: #eceef0;
+      }
+      #preboot-curtain .pb-bar {
+        margin-top: 22px;
+        width: min(260px, 70vw);
+        height: 2px;
+        background: rgba(255, 255, 255, 0.12);
+        overflow: hidden;
+        position: relative;
+      }
+      #preboot-curtain .pb-bar::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        width: 38%;
+        background: #d99b38;
+        animation: pb-slide 1.15s ease-in-out infinite;
+      }
+      @keyframes pb-slide {
+        0% { transform: translateX(-110%); }
+        100% { transform: translateX(280%); }
+      }
+    </style>
   </head>
-  <body class="bg-[#0B0D0F] text-[#E6E8EA] antialiased selection:bg-[#D99B38]/30 selection:text-[#F6F1E5] overflow-hidden">
+  <body class="bg-[#07090B] text-[#E6E8EA] antialiased selection:bg-[#D99B38]/30 selection:text-[#F6F1E5] overflow-hidden">
+    <div id="preboot-curtain" aria-label="Loading Night Shift">
+      <div class="pb-kicker">Meridian Actuarial &amp; Records · Floor 14</div>
+      <div class="pb-title">NIGHT SHIFT</div>
+      <div class="pb-bar"></div>
+    </div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
