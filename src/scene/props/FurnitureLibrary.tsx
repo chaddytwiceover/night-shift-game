@@ -2,6 +2,7 @@ import { useLayoutEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { CuboidCollider, RigidBody } from '@react-three/rapier';
 import type { MaterialLibrary } from '../../three/materials';
+import { CubiclePanel, OfficeModel } from './OfficeModels';
 import {
   SHARED_BOX,
   SHARED_CYL_12,
@@ -9,7 +10,6 @@ import {
   SHARED_PLANE,
   noopRaycast,
 } from '../../three/sharedPropAssets';
-import { CustomGlbModelRenderer, useCustomSlotModel } from './CustomGlbModels';
 
 const _rackDummy = new THREE.Object3D();
 const _rackColor = new THREE.Color();
@@ -51,15 +51,16 @@ function seededRand(seed: number): () => number {
 export interface CubiclePartitionProps extends FurnitureBaseProps {
   width?: number;
   depth?: number;
-  panelHeight?: number;
   includeOverheadBin?: boolean;
-  includePedestal?: boolean;
 }
 
+/** Local X of the desk centre inside a cubicle bay; the low cabinet fills the space to its right. */
+export const CUBICLE_DESK_X = -0.24;
+
 /**
- * Modular early-2000s acoustic cubicle workstation bay pivoted bottom-center (y = 0).
- * Open front faces +Z. Built with acoustic fabric panels, anodized aluminum trim posts,
- * base cable raceway, oak work surface, overhead flipper storage bin, and rolling pedestal.
+ * Cubicle workstation bay pivoted bottom-center (y = 0), open front facing +Z.
+ * Three acoustic panels enclose a desk (top at y = 0.765), a two-drawer cabinet
+ * and an overhead flipper bin above the cabinet.
  */
 export function CubiclePartitionModule({
   materials,
@@ -67,220 +68,70 @@ export function CubiclePartitionModule({
   rotation = [0, 0, 0],
   width = 1.85,
   depth = 1.55,
-  panelHeight = 1.42,
   includeOverheadBin = true,
-  includePedestal = true,
   withCollider = true,
 }: CubiclePartitionProps) {
-  const wallT = 0.065;
+  const panelHeight = 1.55;
+  const panelT = 0.065;
   const halfW = width / 2;
   const halfD = depth / 2;
-  const deskY = 0.74;
-  const deskDepth = 0.66;
+  const deskHeight = 0.765;
+  const deskDepth = 0.68;
+  const backFaceZ = -halfD + panelT / 2;
 
   return (
     <group position={position} rotation={rotation}>
-      {/* Back acoustic partition wall (z = -halfD) */}
-      <mesh
-        position={[0, panelHeight / 2, -halfD]}
-        scale={[width - 0.06, panelHeight - 0.14, wallT]}
-        geometry={SHARED_BOX}
-        material={materials.cubicleFabric}
-        castShadow
-        receiveShadow
-      />
-      {/* Back top aluminum cap rail + bottom dark cable raceway */}
-      <mesh
-        position={[0, panelHeight - 0.025, -halfD]}
-        scale={[width + 0.02, 0.05, wallT + 0.012]}
-        geometry={SHARED_BOX}
-        material={materials.brushedAluminum}
-        raycast={noopRaycast}
-      />
-      <mesh
-        position={[0, 0.06, -halfD]}
-        scale={[width, 0.12, wallT + 0.012]}
-        geometry={SHARED_BOX}
-        material={materials.baseboard}
-        raycast={noopRaycast}
-      />
+      <CubiclePanel span={width} position={[0, 0, -halfD]} />
+      <CubiclePanel span={depth} position={[-halfW, 0, 0]} rotation={[0, Math.PI / 2, 0]} />
+      <CubiclePanel span={depth} position={[halfW, 0, 0]} rotation={[0, Math.PI / 2, 0]} />
 
-      {/* Left & Right acoustic wing panels */}
-      {([-1, 1] as const).map((side) => {
-        const px = side * halfW;
-        return (
-          <group key={side}>
-            <mesh
-              position={[px, panelHeight / 2, 0]}
-              scale={[wallT, panelHeight - 0.14, depth - 0.06]}
-              geometry={SHARED_BOX}
-              material={materials.cubicleFabric}
-              castShadow
-              receiveShadow
-            />
-            <mesh
-              position={[px, panelHeight - 0.025, 0]}
-              scale={[wallT + 0.012, 0.05, depth + 0.02]}
-              geometry={SHARED_BOX}
-              material={materials.brushedAluminum}
-              raycast={noopRaycast}
-            />
-            <mesh
-              position={[px, 0.06, 0]}
-              scale={[wallT + 0.012, 0.12, depth]}
-              geometry={SHARED_BOX}
-              material={materials.baseboard}
-              raycast={noopRaycast}
-            />
-            {/* Front & rear vertical anodized aluminum corner posts */}
-            <mesh
-              position={[px, panelHeight / 2, -halfD]}
-              scale={[wallT + 0.016, panelHeight, wallT + 0.016]}
-              geometry={SHARED_BOX}
-              material={materials.brushedAluminum}
-              raycast={noopRaycast}
-            />
-            <mesh
-              position={[px, panelHeight / 2, halfD]}
-              scale={[wallT + 0.016, panelHeight, wallT + 0.016]}
-              geometry={SHARED_BOX}
-              material={materials.brushedAluminum}
-              raycast={noopRaycast}
-            />
-          </group>
-        );
-      })}
+      <OfficeModel name="desk" position={[CUBICLE_DESK_X, 0, backFaceZ + deskDepth / 2]} />
+      <OfficeModel name="fileCabinetLow" position={[0.57, 0, backFaceZ + 0.28]} />
 
-      {/* Main oak laminate work surface */}
-      <mesh
-        position={[0, deskY, -halfD + deskDepth / 2 + wallT / 2]}
-        scale={[width - wallT, 0.042, deskDepth]}
-        geometry={SHARED_BOX}
-        material={materials.woodVeneer}
-        castShadow
-        receiveShadow
-      />
-      {/* Front aluminum edge strip + cable grommet */}
-      <mesh
-        position={[0, deskY, -halfD + deskDepth + wallT / 2 + 0.005]}
-        scale={[width - wallT, 0.038, 0.01]}
-        geometry={SHARED_BOX}
-        material={materials.brushedAluminum}
-        raycast={noopRaycast}
-      />
-      <mesh
-        position={[halfW - 0.28, deskY + 0.024, -halfD + 0.16]}
-        scale={[0.032, 0.008, 0.032]}
-        geometry={SHARED_CYL_12}
-        material={materials.baseboard}
-        raycast={noopRaycast}
-      />
-
-      {/* Side return wing desk (left side) */}
-      <mesh
-        position={[-halfW + 0.31, deskY, 0.18]}
-        scale={[0.56, 0.042, depth - deskDepth - 0.14]}
-        geometry={SHARED_BOX}
-        material={materials.woodVeneer}
-        castShadow
-        receiveShadow
-      />
-      {/* Support leg under return wing */}
-      <mesh
-        position={[-halfW + 0.54, deskY / 2, halfD - 0.12]}
-        scale={[0.045, deskY, 0.045]}
-        geometry={SHARED_BOX}
-        material={materials.darkSteel}
-        raycast={noopRaycast}
-      />
-
-      {/* Overhead flipper storage bin with task light hood */}
+      {/* Overhead flipper storage bin mounted to the back panel */}
       {includeOverheadBin && (
-        <group position={[0, panelHeight - 0.18, -halfD + 0.22]}>
+        <group position={[0.52, panelHeight - 0.24, -halfD + 0.2]}>
           <mesh
-            scale={[width - 0.14, 0.34, 0.34]}
+            scale={[0.7, 0.34, 0.34]}
             geometry={SHARED_BOX}
             material={materials.darkSteel}
             raycast={noopRaycast}
             castShadow
           />
-          {/* Flipper door front with horizontal pull recess */}
           <mesh
             position={[0, 0, 0.175]}
-            scale={[width - 0.18, 0.3, 0.016]}
+            scale={[0.66, 0.3, 0.016]}
             geometry={SHARED_BOX}
             material={materials.darkLaminate}
             raycast={noopRaycast}
           />
           <mesh
             position={[0, -0.11, 0.186]}
-            scale={[width - 0.32, 0.018, 0.012]}
+            scale={[0.5, 0.018, 0.012]}
             geometry={SHARED_BOX}
             material={materials.brushedAluminum}
             raycast={noopRaycast}
           />
-          {/* Under-cabinet fluorescent task bar (unlit/subtle diffuser) */}
-          <mesh
-            position={[0, -0.182, -0.05]}
-            scale={[width * 0.55, 0.02, 0.06]}
-            geometry={SHARED_BOX}
-            material={materials.switchPlastic}
-            raycast={noopRaycast}
-          />
-        </group>
-      )}
-
-      {/* Under-desk 3-drawer rolling steel pedestal */}
-      {includePedestal && (
-        <group position={[halfW - 0.28, 0, -halfD + 0.36]}>
-          <mesh
-            position={[0, 0.33, 0]}
-            scale={[0.42, 0.66, 0.54]}
-            geometry={SHARED_BOX}
-            material={materials.darkSteel}
-            raycast={noopRaycast}
-            castShadow
-            receiveShadow
-          />
-          {[0.14, 0.34, 0.54].map((dy, idx) => (
-            <group key={idx}>
-              <mesh
-                position={[0, dy, 0.276]}
-                scale={[0.37, 0.17, 0.014]}
-                geometry={SHARED_BOX}
-                material={materials.darkLaminate}
-                raycast={noopRaycast}
-              />
-              <mesh
-                position={[0, dy + 0.02, 0.288]}
-                scale={[0.12, 0.014, 0.014]}
-                geometry={SHARED_BOX}
-                material={materials.brushedAluminum}
-                raycast={noopRaycast}
-              />
-            </group>
-          ))}
         </group>
       )}
 
       {withCollider && (
         <RigidBody type="fixed" colliders={false}>
-          {/* Back wall + desk core */}
+          {/* Back panel, desk + cabinet core, side panels */}
           <CuboidCollider
-            args={[width / 2, panelHeight / 2, wallT / 2 + 0.02]}
+            args={[halfW, panelHeight / 2, panelT / 2 + 0.02]}
             position={[0, panelHeight / 2, -halfD]}
           />
           <CuboidCollider
-            args={[width / 2 - 0.04, deskY / 2, deskDepth / 2]}
-            position={[0, deskY / 2, -halfD + deskDepth / 2 + wallT / 2]}
+            args={[halfW - 0.04, deskHeight / 2, deskDepth / 2]}
+            position={[0, deskHeight / 2, backFaceZ + deskDepth / 2]}
           />
-          {/* Left & right wing walls */}
           <CuboidCollider
-            args={[wallT / 2 + 0.02, panelHeight / 2, depth / 2]}
+            args={[panelT / 2 + 0.02, panelHeight / 2, halfD]}
             position={[-halfW, panelHeight / 2, 0]}
           />
           <CuboidCollider
-            args={[wallT / 2 + 0.02, panelHeight / 2, depth / 2]}
+            args={[panelT / 2 + 0.02, panelHeight / 2, halfD]}
             position={[halfW, panelHeight / 2, 0]}
           />
         </RigidBody>
@@ -801,20 +652,6 @@ export function WaterCoolerModule({
   rotation = [0, 0, 0],
   withCollider = true,
 }: FurnitureBaseProps) {
-  const customCooler = useCustomSlotModel('water-cooler');
-  if (customCooler) {
-    return (
-      <group position={position} rotation={rotation}>
-        <CustomGlbModelRenderer record={customCooler} positionOverride={[0, 0, 0]} rotationYOverride={0} />
-        {withCollider && (
-          <RigidBody type="fixed" colliders={false}>
-            <CuboidCollider args={[0.2, 0.7, 0.2]} position={[0, 0.7, 0]} />
-          </RigidBody>
-        )}
-      </group>
-    );
-  }
-
   return (
     <group position={position} rotation={rotation}>
       {/* Floor base plinth */}

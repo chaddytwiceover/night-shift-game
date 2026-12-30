@@ -23,14 +23,13 @@ import {
 } from '../../three/sharedPropAssets';
 import { hallwayAnomalySignal } from '../anomalies/anomalySignal';
 import type { InteractableUserData } from '../FirstPersonController';
-import { CustomGlbModelRenderer, useCustomSlotModel } from './CustomGlbModels';
+import { OfficeModel } from './OfficeModels';
 
 // Immortal specialized tapered/open-ended prop geometries shared across all instances
 const CRT_NECK_GEO = new THREE.CylinderGeometry(0.055, 0.075, 0.06, 12);
 const WHIP_ANTENNA_GEO = new THREE.CylinderGeometry(0.003, 0.005, 0.36, 8);
 const LAMP_BASE_GEO = new THREE.CylinderGeometry(0.095, 0.105, 0.036, 18);
 const LAMP_SHADE_GEO = new THREE.ConeGeometry(0.105, 0.12, 18, 1, true);
-const CHAIR_PISTON_GEO = new THREE.CylinderGeometry(0.03, 0.036, 0.36, 12);
 const DOME_MOUNT_GEO = new THREE.CylinderGeometry(0.09, 0.1, 0.04, 18);
 const MUG_BODY_GEO = new THREE.CylinderGeometry(0.038, 0.034, 0.096, 14);
 const MUG_HANDLE_GEO = new THREE.TorusGeometry(0.022, 0.006, 8, 12, Math.PI);
@@ -46,18 +45,6 @@ interface PropBaseProps {
 }
 
 export function SecurityDesk({ materials, position = [0, 0, 0], rotation = [0, 0, 0] }: PropBaseProps) {
-  const customDesk = useCustomSlotModel('security-desk');
-  if (customDesk) {
-    return (
-      <group position={position} rotation={rotation}>
-        <CustomGlbModelRenderer record={customDesk} positionOverride={[0, 0, 0]} rotationYOverride={0} />
-        <RigidBody type="fixed" colliders={false}>
-          <CuboidCollider args={[1.05, 0.38, 0.42]} position={[0, 0.38, 0]} />
-        </RigidBody>
-      </group>
-    );
-  }
-
   return (
     <group position={position} rotation={rotation}>
       {/* Main desktop slab (2.1m x 0.84m at y=0.75) */}
@@ -173,7 +160,6 @@ export function CrtMonitorBank({
   terminalLabel = 'Meridian SEC-OS Terminal',
   terminalActionText = 'Inspect Console Status',
 }: CrtBankProps) {
-  const customCrt = useCustomSlotModel('crt-monitor');
   const interactable = useMemo<InteractableUserData>(
     () => ({
       id: 'security-terminal-preview',
@@ -186,20 +172,6 @@ export function CrtMonitorBank({
     }),
     [onInspectTerminal, terminalLabel, terminalActionText],
   );
-
-  if (customCrt) {
-    return (
-      <group position={position} rotation={rotation} userData={{ interactable }}>
-        <CustomGlbModelRenderer record={customCrt} positionOverride={[0, 0, 0]} rotationYOverride={0} />
-        <mesh
-          position={[0, 0.24, 0.04]}
-          scale={[1.15, 0.44, 0.56]}
-          geometry={SHARED_BOX}
-          material={SHARED_HIT_PROXY_MAT}
-        />
-      </group>
-    );
-  }
 
   const renderCrt = (
     key: string,
@@ -305,7 +277,6 @@ export function DispatchRadioUnit({
   isTransmitting,
   onUseRadio,
 }: RadioUnitProps) {
-  const customRadio = useCustomSlotModel('dispatch-radio');
   const interactable = useMemo<InteractableUserData>(
     () => ({
       id: 'dispatch-radio-unit',
@@ -319,20 +290,6 @@ export function DispatchRadioUnit({
     }),
     [onUseRadio],
   );
-
-  if (customRadio) {
-    return (
-      <group position={position} rotation={rotation} userData={{ interactable }}>
-        <CustomGlbModelRenderer record={customRadio} positionOverride={[0, 0, 0]} rotationYOverride={0} />
-        <mesh
-          position={[0, 0.14, 0]}
-          scale={[0.36, 0.28, 0.28]}
-          geometry={SHARED_BOX}
-          material={SHARED_HIT_PROXY_MAT}
-        />
-      </group>
-    );
-  }
 
   return (
     <group position={position} rotation={rotation} userData={{ interactable }}>
@@ -418,7 +375,6 @@ export function DeskLamp({
   isOn,
   onToggle,
 }: DeskLampProps) {
-  const customLamp = useCustomSlotModel('desk-lamp');
   const interactable = useMemo<InteractableUserData>(
     () => ({
       id: 'office-desk-lamp',
@@ -431,29 +387,6 @@ export function DeskLamp({
     }),
     [isOn, onToggle],
   );
-
-  if (customLamp) {
-    return (
-      <group position={position} rotation={rotation} userData={{ interactable }}>
-        <CustomGlbModelRenderer record={customLamp} positionOverride={[0, 0, 0]} rotationYOverride={0} />
-        <mesh
-          position={[0, 0.24, 0]}
-          scale={[0.3, 0.48, 0.3]}
-          geometry={SHARED_BOX}
-          material={SHARED_HIT_PROXY_MAT}
-        />
-        {isOn && (
-          <pointLight
-            position={[0, 0.32, 0.14]}
-            color="#ffcb85"
-            intensity={2.4}
-            distance={4.8}
-            decay={2}
-          />
-        )}
-      </group>
-    );
-  }
 
   return (
     <group position={position} rotation={rotation} userData={{ interactable }}>
@@ -505,155 +438,26 @@ export function DeskLamp({
   );
 }
 
-export function SwivelChair({ materials, position = [0, 0, 0], rotation = [0, 0, 0] }: PropBaseProps) {
-  const customChair = useCustomSlotModel('swivel-chair');
-  if (customChair) {
-    return (
-      <group position={position} rotation={rotation}>
-        <CustomGlbModelRenderer record={customChair} positionOverride={[0, 0, 0]} rotationYOverride={0} />
-        <RigidBody type="fixed" colliders={false}>
-          <CuboidCollider args={[0.3, 0.48, 0.3]} position={[0, 0.48, 0]} />
-        </RigidBody>
-      </group>
-    );
-  }
+type StaticPropProps = Omit<PropBaseProps, 'materials'>;
 
+export function SwivelChair({ position = [0, 0, 0], rotation = [0, 0, 0] }: StaticPropProps) {
   return (
     <group position={position} rotation={rotation}>
-      {/* 5-star caster legs */}
-      {[0, 1, 2, 3, 4].map((idx) => {
-        const ang = (idx / 5) * Math.PI * 2;
-        return (
-          <group key={idx} rotation={[0, ang, 0]}>
-            <mesh
-              position={[0.15, 0.07, 0]}
-              rotation={[0, 0, -0.15]}
-              scale={[0.3, 0.028, 0.032]}
-              geometry={SHARED_BOX}
-              material={materials.darkSteel}
-              raycast={noopRaycast}
-            />
-            <mesh
-              position={[0.28, 0.028, 0]}
-              scale={[0.024, 0.022, 0.024]}
-              geometry={SHARED_CYL_10}
-              material={materials.baseboard}
-              raycast={noopRaycast}
-            />
-          </group>
-        );
-      })}
-      {/* Pneumatic central cylinder */}
-      <mesh
-        position={[0, 0.26, 0]}
-        geometry={CHAIR_PISTON_GEO}
-        material={materials.darkSteel}
-        raycast={noopRaycast}
-      />
-      {/* Seat cushion */}
-      <mesh
-        position={[0, 0.46, 0]}
-        scale={[0.48, 0.075, 0.46]}
-        geometry={SHARED_BOX}
-        material={materials.chairFabric}
-        castShadow
-        receiveShadow
-        raycast={noopRaycast}
-      />
-      {/* Backrest metal spine */}
-      <mesh
-        position={[0, 0.65, -0.23]}
-        rotation={[-0.1, 0, 0]}
-        scale={[0.075, 0.36, 0.03]}
-        geometry={SHARED_BOX}
-        material={materials.darkSteel}
-        raycast={noopRaycast}
-      />
-      {/* Cushioned backrest */}
-      <mesh
-        position={[0, 0.78, -0.21]}
-        rotation={[-0.08, 0, 0]}
-        scale={[0.44, 0.42, 0.068]}
-        geometry={SHARED_BOX}
-        material={materials.chairFabric}
-        castShadow
-        raycast={noopRaycast}
-      />
-      {/* Dual T-armrests */}
-      {[-0.25, 0.25].map((ax, i) => (
-        <group key={i} position={[ax, 0.57, -0.02]}>
-          <mesh
-            scale={[0.03, 0.2, 0.03]}
-            geometry={SHARED_BOX}
-            material={materials.darkSteel}
-            raycast={noopRaycast}
-          />
-          <mesh
-            position={[0, 0.1, 0.02]}
-            scale={[0.055, 0.028, 0.26]}
-            geometry={SHARED_BOX}
-            material={materials.baseboard}
-            raycast={noopRaycast}
-          />
-        </group>
-      ))}
+      <OfficeModel name="officeChair" decorative />
       <RigidBody type="fixed" colliders={false}>
-        <CuboidCollider args={[0.3, 0.48, 0.3]} position={[0, 0.48, 0]} />
+        <CuboidCollider args={[0.3, 0.52, 0.3]} position={[0, 0.52, 0]} />
       </RigidBody>
     </group>
   );
 }
 
-export function FilingCabinet({ materials, position = [0, 0, 0], rotation = [0, 0, 0] }: PropBaseProps) {
-  const customCabinet = useCustomSlotModel('filing-cabinet');
-  if (customCabinet) {
-    return (
-      <group position={position} rotation={rotation}>
-        <CustomGlbModelRenderer record={customCabinet} positionOverride={[0, 0, 0]} rotationYOverride={0} />
-        <RigidBody type="fixed" colliders={false}>
-          <CuboidCollider args={[0.24, 0.66, 0.31]} position={[0, 0.66, 0]} />
-        </RigidBody>
-      </group>
-    );
-  }
-
+/** Four-drawer steel cabinet. Its top surface sits at y = 1.28. */
+export function FilingCabinet({ position = [0, 0, 0], rotation = [0, 0, 0] }: StaticPropProps) {
   return (
     <group position={position} rotation={rotation}>
-      <mesh
-        position={[0, 0.66, 0]}
-        scale={[0.48, 1.32, 0.62]}
-        geometry={SHARED_BOX}
-        material={materials.darkSteel}
-        castShadow
-        receiveShadow
-      />
-      {[0.18, 0.5, 0.82, 1.14].map((dy, idx) => (
-        <group key={idx}>
-          <mesh
-            position={[0, dy, 0.315]}
-            scale={[0.42, 0.27, 0.015]}
-            geometry={SHARED_BOX}
-            material={materials.darkLaminate}
-            raycast={noopRaycast}
-          />
-          <mesh
-            position={[0, dy + 0.04, 0.33]}
-            scale={[0.12, 0.018, 0.02]}
-            geometry={SHARED_BOX}
-            material={materials.brushedAluminum}
-            raycast={noopRaycast}
-          />
-          <mesh
-            position={[0, dy - 0.04, 0.326]}
-            scale={[0.08, 0.045, 0.006]}
-            geometry={SHARED_BOX}
-            material={materials.crtBeige}
-            raycast={noopRaycast}
-          />
-        </group>
-      ))}
+      <OfficeModel name="fileCabinetTall" />
       <RigidBody type="fixed" colliders={false}>
-        <CuboidCollider args={[0.24, 0.66, 0.31]} position={[0, 0.66, 0]} />
+        <CuboidCollider args={[0.23, 0.64, 0.3]} position={[0, 0.64, 0.02]} />
       </RigidBody>
     </group>
   );
@@ -848,7 +652,6 @@ function DynamicTrofferDriver({
 }
 
 interface FluorescentProps {
-  materials: MaterialLibrary;
   position: [number, number, number];
   rotation?: [number, number, number];
   isOn: boolean;
@@ -864,7 +667,6 @@ interface FluorescentProps {
 }
 
 export function FluorescentTroffer({
-  materials,
   position,
   rotation = [0, 0, 0],
   isOn,
@@ -901,29 +703,25 @@ export function FluorescentTroffer({
           intensity={intensity}
         />
       )}
-      {/* Aluminum ceiling flange */}
-      <mesh
-        position={[0, -0.015, 0]}
-        scale={[1.24, 0.03, 0.62]}
-        geometry={SHARED_BOX}
-        material={materials.brushedAluminum}
-        raycast={noopRaycast}
-      />
-      {/* Frosted acrylic diffuser lens */}
-      <mesh
-        position={[0, -0.032, 0]}
-        scale={[1.14, 0.012, 0.52]}
-        geometry={SHARED_BOX}
-        raycast={noopRaycast}
-      >
-        <meshStandardMaterial
-          ref={diffuserMatRef}
-          color={isOn ? '#edf5f8' : '#585d60'}
-          emissive={color}
-          emissiveIntensity={isOn ? 1.9 : 0}
-          roughness={0.35}
+      {/* The model stands on its mounting plate, so flip it to hang from the ceiling */}
+      <group rotation={[Math.PI, 0, 0]}>
+        <OfficeModel
+          name="fluorescentFixture"
+          decorative
+          castShadow={false}
+          materialOverrides={{
+            'Frosted diffuser': (
+              <meshStandardMaterial
+                ref={diffuserMatRef}
+                color={isOn ? '#edf5f8' : '#585d60'}
+                emissive={color}
+                emissiveIntensity={isOn ? 1.9 : 0}
+                roughness={0.35}
+              />
+            ),
+          }}
         />
-      </mesh>
+      </group>
       {emitLight && (
         <pointLight
           ref={lightRef}
@@ -1193,18 +991,6 @@ export function Wastebasket({ materials, position = [0, 0, 0] }: PropBaseProps) 
 }
 
 export function OfficePlanter({ materials, position = [0, 0, 0] }: PropBaseProps) {
-  const customPlanter = useCustomSlotModel('office-planter');
-  if (customPlanter) {
-    return (
-      <group position={position}>
-        <CustomGlbModelRenderer record={customPlanter} positionOverride={[0, 0, 0]} rotationYOverride={0} />
-        <RigidBody type="fixed" colliders={false}>
-          <CuboidCollider args={[0.23, 0.62, 0.23]} position={[0, 0.62, 0]} />
-        </RigidBody>
-      </group>
-    );
-  }
-
   return (
     <group position={position}>
       {/* Brushed dark square corporate planter box */}

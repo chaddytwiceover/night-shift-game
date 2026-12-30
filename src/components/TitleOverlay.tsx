@@ -11,8 +11,6 @@ export function TitleOverlay({ onEnterPlay }: TitleOverlayProps) {
   const startNewShift = useGameStore((s) => s.startNewShift);
   const resumeSavedShift = useGameStore((s) => s.resumeSavedShift);
   const setMode = useGameStore((s) => s.setMode);
-  const openModelStudio = useGameStore((s) => s.openModelStudio);
-  const customModelsCount = useGameStore((s) => s.customModels.length);
 
   const [showControls, setShowControls] = useState(false);
 
@@ -106,19 +104,6 @@ export function TitleOverlay({ onEnterPlay }: TitleOverlayProps) {
               {showControls ? 'Hide Controls' : 'Controls'}
             </button>
           </div>
-
-          <button
-            type="button"
-            onClick={openModelStudio}
-            className="flex min-h-[44px] items-center justify-between border border-white/12 bg-[#111519]/90 px-4 py-2.5 text-left text-sm font-medium text-[#CFD5DC] transition-colors hover:border-[#D99B38]/60 hover:text-white"
-          >
-            <span>Custom 3D Models (.glb)</span>
-            {customModelsCount > 0 && (
-              <span className="font-mono text-xs text-[#D99B38] tabular-nums">
-                {customModelsCount} wired
-              </span>
-            )}
-          </button>
         </div>
 
         {showControls && (

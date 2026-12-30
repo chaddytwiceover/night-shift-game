@@ -15,7 +15,7 @@ The game prioritizes slow-burn psychological dread, liminal isolation, environme
 - **Organization**: Meridian Actuarial & Records Corp. (Established 1978)
 - **Location**: Floor 14 — Long-Term Records & Risk Valuation Division
 - **Era & Visual Flavor**: Crisp early-2000s 3D realism paired with modern PBR shading, subtle optical film grain, and exponential dark corridor fog. Think institutional beige/putty drywall, commercial speckled loop-pile carpet, recessed 4100K fluorescent troffers, warm 2700K tungsten desk lamps, CRT phosphor terminal displays, heavy hollow-core wood doors, and brushed anodized aluminum partitions.
-- **Zero External 3D Assets**: Every 3D mesh, architectural module, prop, PBR texture (albedo, bump, roughness), signage graphic, and ambient/foley Web Audio sound cue is procedurally generated in code. Core exploration, physics, lighting, and shift loops never require live API calls; an optional server-side Gemini voiced dispatch radio (`/api/radio/transmit`) enhances gameplay with dynamic spoken transmissions from Night Supervisor **H. Kellerman**.
+- **Mostly Procedural Assets**: Apart from seven authored office furniture models bundled from `src/assets/models`, every 3D mesh, architectural module, prop, PBR texture (albedo, bump, roughness), signage graphic, and ambient/foley Web Audio sound cue is procedurally generated in code. Core exploration, physics, lighting, and shift loops never require live API calls; an optional server-side Gemini voiced dispatch radio (`/api/radio/transmit`) enhances gameplay with dynamic spoken transmissions from Night Supervisor **H. Kellerman**.
 
 ---
 

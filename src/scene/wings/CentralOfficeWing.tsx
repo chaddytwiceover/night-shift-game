@@ -18,6 +18,7 @@ import {
   CeilingVent,
   CoffeeMug,
   ConferenceTableModule,
+  CUBICLE_DESK_X,
   CubiclePartitionModule,
   DesktopTowerPc,
   ExitSign,
@@ -70,16 +71,16 @@ const OFFICE_PAPER_STACKS: PaperStackInstance[] = [
   { position: [3.4, 0.77, 7.65], rotationY: 0.14, thickness: 0.02, tint: '#e4dfd1' },
   { position: [5.05, 0.77, 8.22], rotationY: -0.18, thickness: 0.018, tint: '#d6c496' },
   // Open office cubicle desk stacks
-  { position: [3.85, 0.765, 16.56], rotationY: 0.08, thickness: 0.022, tint: '#e5e2d8' },
-  { position: [6.85, 0.765, 16.58], rotationY: -0.12, thickness: 0.018, tint: '#d8c598' },
-  { position: [9.85, 0.765, 17.64], rotationY: 0.15, thickness: 0.024, tint: '#e3e0d6' },
+  { position: [4.04, 0.765, 16.6], rotationY: 0.08, thickness: 0.022, tint: '#e5e2d8' },
+  { position: [7.04, 0.765, 16.6], rotationY: -0.12, thickness: 0.018, tint: '#d8c598' },
+  { position: [8.76, 0.765, 17.6], rotationY: 0.15, thickness: 0.024, tint: '#e3e0d6' },
 ];
 
 const OFFICE_BINDERS: BinderInstance[] = [
-  { position: [1.28, 1.32, 16.8], rotationY: Math.PI / 2, height: 0.31, color: '#2b3d4f' },
-  { position: [1.28, 1.32, 16.87], rotationY: Math.PI / 2, height: 0.3, color: '#4f3535' },
-  { position: [1.28, 1.32, 16.94], rotationY: Math.PI / 2, height: 0.31, color: '#2e473d' },
-  { position: [1.28, 1.32, 17.01], rotationY: Math.PI / 2, height: 0.29, color: '#3b424a' },
+  { position: [1.28, 1.28, 16.8], rotationY: Math.PI / 2, height: 0.31, color: '#2b3d4f' },
+  { position: [1.28, 1.28, 16.87], rotationY: Math.PI / 2, height: 0.3, color: '#4f3535' },
+  { position: [1.28, 1.28, 16.94], rotationY: Math.PI / 2, height: 0.31, color: '#2e473d' },
+  { position: [1.28, 1.28, 17.01], rotationY: Math.PI / 2, height: 0.29, color: '#3b424a' },
 ];
 
 /**
@@ -211,7 +212,6 @@ export function CentralOfficeWing({
       <CeilingVent materials={materials} position={[11.2, H, 11.5]} />
 
       <FluorescentTroffer
-        materials={materials}
         position={[3.6, H, 11.5]}
         isOn={lights.centralCorridor}
         intensity={2.7}
@@ -219,7 +219,6 @@ export function CentralOfficeWing({
         color="#d3e3e9"
       />
       <FluorescentTroffer
-        materials={materials}
         position={[10.4, H, 11.5]}
         isOn={lights.centralCorridor}
         flicker
@@ -367,18 +366,17 @@ export function CentralOfficeWing({
           />
           <WorkstationMonitorSet
             materials={materials}
-            position={[cx, 0.762, 16.64]}
+            position={[cx - CUBICLE_DESK_X, 0.765, 16.8]}
             rotation={[0, Math.PI, 0]}
             screenVariant={colIdx === 1 ? 'spreadsheet' : 'off'}
           />
           <DesktopTowerPc
             materials={materials}
-            position={[cx - 0.56, 0, 16.56]}
+            position={[cx - 0.06, 0, 16.6]}
             rotation={[0, Math.PI, 0]}
           />
           <SwivelChair
-            materials={materials}
-            position={[cx + 0.06, 0, 15.86]}
+            position={[cx - CUBICLE_DESK_X + 0.06, 0, 15.86]}
             rotation={[0, Math.PI + (colIdx - 1) * 0.22, 0]}
           />
 
@@ -390,18 +388,17 @@ export function CentralOfficeWing({
           />
           <WorkstationMonitorSet
             materials={materials}
-            position={[cx, 0.762, 17.56]}
+            position={[cx + CUBICLE_DESK_X, 0.765, 17.4]}
             rotation={[0, 0, 0]}
             screenVariant={colIdx === 2 ? 'spreadsheet' : 'off'}
           />
           <DesktopTowerPc
             materials={materials}
-            position={[cx + 0.56, 0, 17.64]}
+            position={[cx + 0.06, 0, 17.6]}
             rotation={[0, 0, 0]}
           />
           <SwivelChair
-            materials={materials}
-            position={[cx - 0.08, 0, 18.34]}
+            position={[cx + CUBICLE_DESK_X - 0.08, 0, 18.34]}
             rotation={[0, (colIdx - 1) * 0.25, 0]}
           />
         </group>
@@ -422,16 +419,14 @@ export function CentralOfficeWing({
         rotation={[0, Math.PI / 2, 0]}
       />
       <FilingCabinet
-        materials={materials}
         position={[1.28, 0, 16.95]}
         rotation={[0, Math.PI / 2, 0]}
       />
       <FilingCabinet
-        materials={materials}
         position={[1.28, 0, 17.5]}
         rotation={[0, Math.PI / 2, 0]}
       />
-      <CoffeeMug materials={materials} position={[6.78, 0.765, 16.62]} />
+      <CoffeeMug materials={materials} position={[6.18, 0.765, 16.84]} />
       <Wastebasket materials={materials} position={[1.34, 0, 18.08]} />
       <OfficePlanter materials={materials} position={[1.35, 0, 20.85]} />
       <OfficePlanter materials={materials} position={[11.75, 0, 13.45]} />
@@ -492,7 +487,6 @@ export function CentralOfficeWing({
 
       {/* Open Office North (ON by default) & South (OFF by default) Fluorescent Banks */}
       <FluorescentTroffer
-        materials={materials}
         position={[3.8, H, 14.8]}
         isOn={lights.openOfficeNorth}
         intensity={4.0}
@@ -501,21 +495,18 @@ export function CentralOfficeWing({
         lightOffset={[2.7, -0.22, 0]}
       />
       <FluorescentTroffer
-        materials={materials}
         position={[9.2, H, 14.8]}
         isOn={lights.openOfficeNorth}
         color="#d4e2e8"
         emitLight={false}
       />
       <FluorescentTroffer
-        materials={materials}
         position={[3.8, H, 19.6]}
         isOn={lights.openOfficeSouth}
         color="#d2e0e6"
         emitLight={false}
       />
       <FluorescentTroffer
-        materials={materials}
         position={[9.2, H, 19.6]}
         isOn={lights.openOfficeSouth}
         flicker
@@ -628,8 +619,8 @@ export function CentralOfficeWing({
       {/* 6 Conference Swivel Chairs */}
       {([3.1, 4.2, 5.3] as const).map((cx, idx) => (
         <group key={`conf-ch-${idx}`}>
-          <SwivelChair materials={materials} position={[cx, 0, 7.0]} rotation={[0, 0, 0]} />
-          <SwivelChair materials={materials} position={[cx, 0, 8.9]} rotation={[0, Math.PI, 0]} />
+          <SwivelChair position={[cx, 0, 7.0]} rotation={[0, 0, 0]} />
+          <SwivelChair position={[cx, 0, 8.9]} rotation={[0, Math.PI, 0]} />
         </group>
       ))}
       <WhiteboardModule
@@ -652,7 +643,6 @@ export function CentralOfficeWing({
         onToggle={() => toggleLight('conference')}
       />
       <FluorescentTroffer
-        materials={materials}
         position={[3.2, H, 8.0]}
         isOn={lights.conference}
         intensity={4.2}
@@ -661,7 +651,6 @@ export function CentralOfficeWing({
         lightOffset={[1.0, -0.22, 0]}
       />
       <FluorescentTroffer
-        materials={materials}
         position={[5.2, H, 8.0]}
         isOn={lights.conference}
         color="#dbe5ea"
@@ -740,14 +729,12 @@ export function CentralOfficeWing({
         onToggle={() => toggleLight('restrooms')}
       />
       <FluorescentTroffer
-        materials={materials}
         position={[9.6, H, 8.2]}
         isOn={lights.restrooms}
         color="#d4e6ea"
         emitLight={false}
       />
       <FluorescentTroffer
-        materials={materials}
         position={[12.4, H, 8.2]}
         isOn={lights.restrooms}
         flicker

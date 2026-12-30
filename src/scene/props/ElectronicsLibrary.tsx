@@ -14,9 +14,8 @@ import {
   noopRaycast,
 } from '../../three/sharedPropAssets';
 import type { InteractableUserData } from '../FirstPersonController';
-import { CustomGlbModelRenderer, useCustomSlotModel } from './CustomGlbModels';
+import { OfficeModel } from './OfficeModels';
 
-const MONITOR_NECK_GEO = new THREE.CylinderGeometry(0.05, 0.07, 0.05, 12);
 
 const PHONE_LCD_IDLE_MAT = new THREE.MeshStandardMaterial({
   color: '#263c32',
@@ -184,7 +183,7 @@ export interface WorkstationMonitorSetProps extends ElectronicsBaseProps {
 }
 
 /**
- * Single corporate CRT desktop workstation (monitor, keyboard, mouse pad, ball mouse)
+ * Single corporate desktop workstation (monitor, keyboard, mouse pad, ball mouse)
  * pivoted bottom-center (y = 0) to sit cleanly on top of cubicle or office desks.
  */
 export function WorkstationMonitorSet({
@@ -193,70 +192,21 @@ export function WorkstationMonitorSet({
   rotation = [0, 0, 0],
   screenVariant = 'spreadsheet',
 }: WorkstationMonitorSetProps) {
-  const screenMat =
-    screenVariant === 'cctv'
-      ? materials.crtSideScreen
-      : screenVariant === 'off'
-        ? materials.darkLaminate
-        : materials.workstationScreen;
-
   return (
     <group position={position} rotation={rotation}>
-      {/* Swivel tilt base */}
-      <mesh
-        position={[0, 0.018, -0.05]}
-        scale={[0.25, 0.036, 0.23]}
-        geometry={SHARED_BOX}
-        material={materials.crtBeige}
-        raycast={noopRaycast}
-        castShadow
-      />
-      <mesh
-        position={[0, 0.055, -0.06]}
-        geometry={MONITOR_NECK_GEO}
-        material={materials.darkSteel}
-        raycast={noopRaycast}
-      />
-      {/* Front bezel & tapered cathode rear */}
-      <mesh
-        position={[0, 0.24, -0.03]}
-        scale={[0.4, 0.33, 0.14]}
-        geometry={SHARED_BOX}
-        material={materials.crtBeige}
-        raycast={noopRaycast}
-        castShadow
-        receiveShadow
-      />
-      <mesh
-        position={[0, 0.24, -0.18]}
-        scale={[0.3, 0.24, 0.2]}
-        geometry={SHARED_BOX}
-        material={materials.crtBeige}
-        raycast={noopRaycast}
-        castShadow
-      />
-      <mesh
-        position={[0, 0.245, 0.042]}
-        scale={[0.34, 0.26, 0.012]}
-        geometry={SHARED_BOX}
-        material={materials.darkLaminate}
-        raycast={noopRaycast}
-      />
-      <mesh
-        position={[0, 0.245, 0.049]}
-        scale={[0.31, 0.23, 1]}
-        geometry={SHARED_PLANE}
-        material={screenMat}
-        raycast={noopRaycast}
-      />
-      {/* Power LED */}
-      <mesh
-        position={[0.145, 0.1, 0.043]}
-        scale={[0.014, 0.008, 0.006]}
-        geometry={SHARED_BOX}
-        material={screenVariant === 'off' ? SHARED_LED_AMBER_DIM_MAT : SHARED_LED_GREEN_MAT}
-        raycast={noopRaycast}
-      />
+      <OfficeModel name="monitor" decorative />
+      {/* Live display laid just in front of the model's inactive screen */}
+      {screenVariant !== 'off' && (
+        <mesh
+          position={[0, 0.36, 0.063]}
+          scale={[0.41, 0.22, 1]}
+          geometry={SHARED_PLANE}
+          material={
+            screenVariant === 'cctv' ? materials.crtSideScreen : materials.workstationScreen
+          }
+          raycast={noopRaycast}
+        />
+      )}
 
       {/* Mechanical keyboard */}
       <group position={[0, 0.014, 0.2]} rotation={[0.07, 0, 0]}>
@@ -315,7 +265,6 @@ export function OfficeTelephone({
   lineActive = false,
   onInteract,
 }: OfficeTelephoneProps) {
-  const customPhone = useCustomSlotModel('office-phone');
   const interactable = useMemo<InteractableUserData | undefined>(() => {
     if (!onInteract) return undefined;
     return {
@@ -328,26 +277,6 @@ export function OfficeTelephone({
       onInteract,
     };
   }, [extensionLabel, id, onInteract]);
-
-  if (customPhone) {
-    return (
-      <group
-        position={position}
-        rotation={rotation}
-        userData={interactable ? { interactable } : undefined}
-      >
-        <CustomGlbModelRenderer record={customPhone} positionOverride={[0, 0, 0]} rotationYOverride={0} />
-        {onInteract && (
-          <mesh
-            position={[0, 0.08, 0]}
-            scale={[0.28, 0.18, 0.28]}
-            geometry={SHARED_BOX}
-            material={SHARED_HIT_PROXY_MAT}
-          />
-        )}
-      </group>
-    );
-  }
 
   const partRaycast = onInteract ? undefined : noopRaycast;
 
@@ -468,7 +397,6 @@ export function OfficePrinterCopier({
   onInteract,
   withCollider = true,
 }: OfficePrinterCopierProps) {
-  const customCopier = useCustomSlotModel('office-copier');
   const interactable = useMemo<InteractableUserData | undefined>(() => {
     if (!onInteract) return undefined;
     return {
@@ -481,31 +409,6 @@ export function OfficePrinterCopier({
       onInteract,
     };
   }, [id, label, onInteract]);
-
-  if (customCopier) {
-    return (
-      <group
-        position={position}
-        rotation={rotation}
-        userData={interactable ? { interactable } : undefined}
-      >
-        <CustomGlbModelRenderer record={customCopier} positionOverride={[0, 0, 0]} rotationYOverride={0} />
-        {onInteract && (
-          <mesh
-            position={[0, 0.54, 0]}
-            scale={[0.72, 1.08, 0.66]}
-            geometry={SHARED_BOX}
-            material={SHARED_HIT_PROXY_MAT}
-          />
-        )}
-        {withCollider && (
-          <RigidBody type="fixed" colliders={false}>
-            <CuboidCollider args={[0.36, 0.54, 0.33]} position={[0, 0.54, 0]} />
-          </RigidBody>
-        )}
-      </group>
-    );
-  }
 
   const bodyRaycast = onInteract ? undefined : noopRaycast;
 

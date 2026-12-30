@@ -2,7 +2,6 @@ import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'rea
 import * as THREE from 'three';
 import { Canvas } from '@react-three/fiber';
 import { Physics } from '@react-three/rapier';
-import { CustomModelsDrawer } from './components/CustomModelsDrawer';
 import { EndingOverlay } from './components/EndingOverlay';
 import { GameHud } from './components/GameHud';
 import { MemoModal } from './components/MemoModal';
@@ -136,7 +135,6 @@ export default function App() {
 
         {mode === 'title' && <TitleOverlay onEnterPlay={requestPointerLock} />}
         {mode === 'paused' && <PauseSettingsModal onResumePlay={requestPointerLock} />}
-        {mode === 'models' && <CustomModelsDrawer onResumePlay={requestPointerLock} />}
         {mode === 'inspecting' && <MemoModal onCloseReturnToPlay={requestPointerLock} />}
         {mode === 'radio' && <RadioModal onCloseReturnToPlay={requestPointerLock} />}
         {mode === 'log' && <ShiftLogModal onCloseReturnToPlay={requestPointerLock} />}
