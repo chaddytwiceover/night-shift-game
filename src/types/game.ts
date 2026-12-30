@@ -1,0 +1,144 @@
+export type SoundSurface = 'carpet' | 'tile';
+
+export type ZoneId =
+  | 'security-office'
+  | 'east-corridor'
+  | 'east-alcove'
+  | 'utility-closet'
+  | 'elevator-lobby'
+  | 'reception-lobby'
+  | 'central-corridor'
+  | 'open-office'
+  | 'conference-room'
+  | 'restrooms'
+  | 'maintenance-wing'
+  | 'cold-archive-1408';
+
+export type RadioVoiceMode = 'expressive' | 'fast';
+
+export interface PlayerSettings {
+  mouseSensitivity: number; // 0.3 .. 2.0
+  fov: number; // 65 .. 90
+  masterVolume: number; // 0 .. 1
+  headBobIntensity: number; // 0 .. 1
+  filmGrain: boolean;
+  invertY: boolean;
+  showPerfHud: boolean;
+  touchControls: boolean;
+  radioVoiceMode: RadioVoiceMode;
+}
+
+export interface WorldLightsState {
+  officeOverhead: boolean;
+  officeDeskLamp: boolean;
+  corridorMain: boolean;
+  corridorEnd: boolean;
+  utilityCloset: boolean;
+  elevatorLobby: boolean;
+  reception: boolean;
+  centralCorridor: boolean;
+  openOfficeNorth: boolean;
+  openOfficeSouth: boolean;
+  conference: boolean;
+  restrooms: boolean;
+  maintenance: boolean;
+}
+
+export interface WorldDoorsState {
+  securityDoorOpen: boolean;
+  utilityDoorOpen: boolean;
+  bulkheadDoorOpen: boolean;
+  conferenceDoorOpen: boolean;
+  restroomsDoorOpen: boolean;
+  maintenanceDoorOpen: boolean;
+  vault1408DoorOpen: boolean;
+}
+
+export interface WorldState {
+  lights: WorldLightsState;
+  doors: WorldDoorsState;
+  readMemos: string[];
+}
+
+export interface PlayerTransformState {
+  position: [number, number, number];
+  yaw: number;
+  pitch: number;
+  isCrouching: boolean;
+  isSprinting: boolean;
+  stamina: number; // 0 .. 100
+  isExhausted: boolean;
+  flashlightOn: boolean;
+  currentZone: ZoneId;
+  currentSurface: SoundSurface;
+}
+
+export interface InteractablePrompt {
+  id: string;
+  label: string;
+  actionText: string;
+  detailText?: string;
+}
+
+export interface MemoDocument {
+  id: string;
+  documentCode: string;
+  title: string;
+  from: string;
+  to: string;
+  date: string;
+  paragraphs: string[];
+  footerNote: string;
+}
+
+export interface SaveSnapshot {
+  schemaVersion: number;
+  savedAt: number;
+  shiftMinutes: number;
+  player: {
+    position: [number, number, number];
+    yaw: number;
+    pitch: number;
+    isCrouching: boolean;
+    flashlightOn: boolean;
+  };
+  world: WorldState;
+}
+
+export interface PerfMetrics {
+  fps: number;
+  frameTimeMs: number;
+  drawCalls: number;
+  triangles: number;
+  geometries: number;
+  textures: number;
+  isSoftwareGl: boolean;
+  rendererName: string;
+}
+
+export type GameMode = 'title' | 'playing' | 'paused' | 'inspecting' | 'radio';
+
+export interface RadioLogEntry {
+  id: string;
+  role: 'officer' | 'supervisor' | 'pa';
+  speaker: string;
+  text: string;
+  timestamp: string;
+  channelNote?: string;
+  ttsModel?: string;
+  audioBase64?: string | null;
+}
+
+export interface ActiveSubtitle {
+  speaker: string;
+  callsign: string;
+  text: string;
+}
+
+export interface TeleportRequest {
+  position: [number, number, number];
+  yaw: number;
+  pitch: number;
+  isCrouching: boolean;
+  nonce: number;
+}

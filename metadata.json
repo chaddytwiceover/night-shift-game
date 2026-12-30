@@ -1,0 +1,6 @@
+{
+  "name": "NIGHT SHIFT: The Last Employee",
+  "description": "An original browser-based first-person psychological horror game set overnight inside Floor 14 of Meridian Actuarial & Records Corp.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
