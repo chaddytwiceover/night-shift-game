@@ -26,9 +26,11 @@ import {
   FluorescentTroffer,
   GlycolChillerPipework,
   InstancedBankerBoxes,
+  LowUtilityPipeBridge,
   SecurityDomeCamera,
   StoryDocumentProp,
   Suite1408VaultInterior,
+  ToppledArchiveRack,
   WallLightSwitch,
   WallSignagePlaque,
   type BankerBoxInstance,
@@ -196,6 +198,16 @@ export function WestContainmentWing({
 
       {/* Maintenance Wing Mechanical Equipment, Signage & Breakers */}
       <GlycolChillerPipework materials={materials} position={[-3.4, 0, 13.0]} />
+
+      {/* Low-Clearance Industrial Glycol Pipe Bridge (1.36m => must crouch into 14-M core & Vault 1408) */}
+      <LowUtilityPipeBridge
+        materials={materials}
+        position={[-2.15, 0, 13.0]}
+        rotationY={0}
+        spanWidth={5.65}
+        bridgeDepth={0.72}
+        clearanceHeight={1.36}
+      />
 
       <EmployeeLockerBankModule
         materials={materials}
@@ -420,6 +432,13 @@ export function WestContainmentWing({
         rotation={[0, -0.58, 0]}
         isCollected={vaultClipboardCollected}
         onRead={() => openMemo(VAULT_CLIPBOARD_MEMO)}
+      />
+
+      {/* Toppled Frosted Archive Shelving narrowing Suite 1408 cold concrete slab */}
+      <ToppledArchiveRack
+        materials={materials}
+        position={[-1.65, 0, 18.65]}
+        rotationY={-0.45}
       />
 
       <InstancedBankerBoxes materials={materials} items={MAINTENANCE_BOXES} withColliders />

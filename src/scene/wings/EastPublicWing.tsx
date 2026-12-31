@@ -17,14 +17,17 @@ import {
   type ArchitectureKit,
 } from '../architecture';
 import {
+  ArchiveUtilityCart,
   CeilingVent,
   ElevatorBankModule,
   ExitSign,
   FireExtinguisherCabinet,
   FluorescentTroffer,
+  MaintenanceCautionBarrier,
   MeridianPlaque,
   OfficePlanter,
   OfficeTelephone,
+  OverturnedDeskBarricade,
   PatrolCheckpointScanner,
   ReceptionCounterModule,
   ReceptionUplinkTerminal,
@@ -272,6 +275,30 @@ export function EastPublicWing({
       <CeilingVent materials={materials} position={[17.2, H, 11.2]} />
       <OfficePlanter materials={materials} position={[19.75, 0, 6.45]} />
 
+      {/* Elevator Lobby Central Maintenance Island (breaks wide square into two clean lanes) */}
+      <MaintenanceCautionBarrier
+        materials={materials}
+        position={[16.85, 0, 8.85]}
+        rotationY={0.42}
+        width={1.04}
+      />
+      <MaintenanceCautionBarrier
+        materials={materials}
+        position={[17.35, 0, 9.65]}
+        rotationY={-0.68}
+        width={0.96}
+      />
+
+      {/* Act III Dynamic Shift: Shoved archive cart narrowing Reception-to-Elevator archway */}
+      {story.triggeredObstacleShifts.includes('act3-elevator-arch-cart') && (
+        <ArchiveUtilityCart
+          materials={materials}
+          position={[15.95, 0, 12.25]}
+          rotationY={0.34}
+          frosted
+        />
+      )}
+
       <WallLightSwitch
         materials={materials}
         id="switch-elevator-lobby"
@@ -509,6 +536,13 @@ export function EastPublicWing({
       </group>
       <SwivelChair position={[19.35, 0, 15.55]} rotation={[0, -Math.PI / 2, 0]} />
       <SwivelChair position={[19.35, 0, 18.25]} rotation={[0, -Math.PI / 2, 0]} />
+
+      {/* Displaced South-West Reception lounge barricade channeling traffic around the desk */}
+      <OverturnedDeskBarricade
+        materials={materials}
+        position={[14.35, 0, 19.85]}
+        rotationY={0.35}
+      />
 
       {/* Reception Branding, Signage, Planters & Wall Switch */}
       <MeridianPlaque materials={materials} position={[13.3, 1.98, 13.02]} />

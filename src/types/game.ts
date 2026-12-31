@@ -76,6 +76,12 @@ export type ClueId =
 
 export type ClockBeatId = 'beat-0214-entry' | 'beat-0217-latch' | 'beat-0223-ring';
 
+export type ObstacleShiftId =
+  | 'act2-open-office-nw'
+  | 'act2-east-alcove-ceiling'
+  | 'act3-central-corridor-barricade'
+  | 'act3-elevator-arch-cart';
+
 export interface LoggedAnomalyRecord {
   id: string;
   title: string;
@@ -126,6 +132,8 @@ export interface StoryProgressState {
   loggedAnomalies: LoggedAnomalyRecord[];
   /** Signature historical timestamp beats already triggered this shift */
   triggeredClockBeats: ClockBeatId[];
+  /** Off-screen Act II/III structural obstacle shifts already triggered this shift */
+  triggeredObstacleShifts: ObstacleShiftId[];
   /** True when Elevator Car 14-B has arrived uncalled in Act III for Ending C */
   uncalledElevatorActive: boolean;
   timeline: StoryTimelineEntry[];

@@ -388,14 +388,27 @@ export function FirstPersonController({ isSoftwareGl }: FirstPersonControllerPro
 
     const pos = body.translation();
 
-    // Ceiling clearance check before standing up from crouch
+    // 5-point capsule-ring ceiling clearance check before standing up from crouch
     if (isCrouchingRef.current && !wantsCrouch) {
-      const ray = new rapier.Ray(
-        { x: pos.x, y: pos.y + 0.15, z: pos.z },
-        { x: 0, y: 1, z: 0 },
-      );
-      const hit = world.castRay(ray, 1.02, true, undefined, undefined, undefined, body);
-      if (!hit) {
+      let blockedAbove = false;
+      const offsets: [number, number][] = [
+        [0, 0],
+        [0.24, 0],
+        [-0.24, 0],
+        [0, 0.24],
+        [0, -0.24],
+      ];
+      for (let i = 0; i < offsets.length; i++) {
+        const ray = new rapier.Ray(
+          { x: pos.x + offsets[i][0], y: pos.y + 0.15, z: pos.z + offsets[i][1] },
+          { x: 0, y: 1, z: 0 },
+        );
+        if (world.castRay(ray, 1.04, true, undefined, undefined, undefined, body)) {
+          blockedAbove = true;
+          break;
+        }
+      }
+      if (!blockedAbove) {
         isCrouchingRef.current = false;
       }
     } else if (!isCrouchingRef.current && wantsCrouch) {

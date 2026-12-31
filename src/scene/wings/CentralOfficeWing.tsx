@@ -15,8 +15,10 @@ import {
   type ArchitectureKit,
 } from '../architecture';
 import {
+  ArchiveUtilityCart,
   CeilingVent,
   CoffeeMug,
+  CollapsedCeilingDebris,
   ConferenceTableModule,
   CUBICLE_DESK_X,
   CubiclePartitionModule,
@@ -28,14 +30,17 @@ import {
   InstancedBankerBoxes,
   InstancedBinders,
   InstancedPaperStacks,
+  MaintenanceCautionBarrier,
   OfficePlanter,
   OfficePrinterCopier,
   OfficeTelephone,
+  OverturnedDeskBarricade,
   PatrolCheckpointScanner,
   RestroomFixturesModule,
   SecurityDomeCamera,
   StoryDocumentProp,
   SwivelChair,
+  TippedFilingCabinet,
   WallClock,
   WallLightSwitch,
   WallSignagePlaque,
@@ -101,6 +106,7 @@ export function CentralOfficeWing({
   const H = FLOOR_HEIGHT;
 
   const patrolCheckpoints = useGameStore((s) => s.world.story.patrolCheckpoints);
+  const triggeredObstacleShifts = useGameStore((s) => s.world.story.triggeredObstacleShifts);
   const readMemos = useGameStore((s) => s.world.readMemos);
   const scanPatrolCheckpoint = useGameStore((s) => s.scanPatrolCheckpoint);
   const playPbxVoicemail = useGameStore((s) => s.playPbxVoicemail);
@@ -141,6 +147,37 @@ export function CentralOfficeWing({
         surface="corridorTile"
       />
       <SuspendedCeilingModule kit={kit} position={[7.5, H, 11.5]} width={13.4} depth={2.8} />
+
+      {/* Central Patrol Corridor S-Weave Obstacles (breaks 13.4m bare straightaway) */}
+      <ArchiveUtilityCart
+        materials={materials}
+        position={[7.4, 0, 12.24]}
+        rotationY={-0.18}
+      />
+      <TippedFilingCabinet
+        materials={materials}
+        position={[2.45, 0, 10.72]}
+        rotationY={0.24}
+      />
+
+      {/* Act III Dynamic Shift: Collapsed ceiling + overturned desk crouch gauntlet in Central Corridor */}
+      {triggeredObstacleShifts.includes('act3-central-corridor-barricade') && (
+        <group>
+          <OverturnedDeskBarricade
+            materials={materials}
+            position={[9.55, 0, 10.65]}
+            rotationY={0.14}
+          />
+          <CollapsedCeilingDebris
+            materials={materials}
+            position={[9.55, 0, 11.5]}
+            rotationY={0}
+            spanWidth={2.72}
+            debrisDepth={1.06}
+            clearanceHeight={1.36}
+          />
+        </group>
+      )}
 
       {/* Central Corridor Signage, Switch & Emergency Illumination */}
       <WallSignagePlaque
@@ -434,6 +471,28 @@ export function CentralOfficeWing({
       <OfficePlanter materials={materials} position={[11.75, 0, 13.45]} />
       <WallClock materials={materials} position={[0.92, 2.15, 17.2]} rotation={[0, Math.PI / 2, 0]} />
 
+      {/* Open Office Suite 1402 Chicanes & Act II NW Walkway Ceiling Collapse */}
+      <TippedFilingCabinet
+        materials={materials}
+        position={[4.95, 0, 14.55]}
+        rotationY={0.42}
+      />
+      <OverturnedDeskBarricade
+        materials={materials}
+        position={[7.9, 0, 20.15]}
+        rotationY={-0.26}
+      />
+      {triggeredObstacleShifts.includes('act2-open-office-nw') && (
+        <CollapsedCeilingDebris
+          materials={materials}
+          position={[4.6, 0, 12.9]}
+          rotationY={Math.PI / 2}
+          spanWidth={2.0}
+          debrisDepth={1.04}
+          clearanceHeight={1.36}
+        />
+      )}
+
       <WallSignagePlaque
         materials={materials}
         position={[11.6, 1.68, 13.02]}
@@ -632,6 +691,11 @@ export function CentralOfficeWing({
         height={1.02}
       />
       <OfficePlanter materials={materials} position={[1.38, 0, 6.45]} />
+      <ArchiveUtilityCart
+        materials={materials}
+        position={[1.95, 0, 8.95]}
+        rotationY={0.55}
+      />
       <WallClock materials={materials} position={[7.48, 2.12, 8.0]} rotation={[0, -Math.PI / 2, 0]} />
       <CeilingVent materials={materials} position={[4.2, H, 7.95]} />
 
@@ -720,6 +784,14 @@ export function CentralOfficeWing({
       />
 
       <RestroomFixturesModule materials={materials} position={[10.9, 0, 8.0]} />
+
+      {/* Restrooms Entry Wet-Floor / Maintenance Barrier (clear of door swing) */}
+      <MaintenanceCautionBarrier
+        materials={materials}
+        position={[12.15, 0, 9.25]}
+        rotationY={-0.35}
+        width={0.84}
+      />
 
       <WallLightSwitch
         materials={materials}

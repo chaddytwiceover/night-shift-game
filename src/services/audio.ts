@@ -1756,6 +1756,61 @@ class ProceduralAudioEngine {
       osc.stop(now + offset + 1.0);
     }
   }
+
+  /**
+   * Muffled distant metallic thud + suspended-ceiling rattle when an off-screen
+   * Act II/III obstacle shift rearranges a hallway behind the player.
+   */
+  public playDistantShiftCrash(pan = 0): void {
+    if (!this.ctx || !this.masterGain || !this.noiseBuffer) return;
+    if (this.ctx.state !== 'running') return;
+    const now = this.ctx.currentTime;
+
+    const outNode: AudioNode =
+      typeof this.ctx.createStereoPanner === 'function'
+        ? (() => {
+            const p = this.ctx.createStereoPanner();
+            p.pan.value = Math.max(-0.75, Math.min(0.75, pan));
+            p.connect(this.masterGain!);
+            return p;
+          })()
+        : this.masterGain;
+
+    // 1. Deep architectural sub-thump (heavy desk/cabinet impact carried through concrete slab)
+    const thumpOsc = this.ctx.createOscillator();
+    thumpOsc.type = 'triangle';
+    thumpOsc.frequency.setValueAtTime(92, now);
+    thumpOsc.frequency.exponentialRampToValueAtTime(34, now + 0.42);
+    const thumpLp = this.ctx.createBiquadFilter();
+    thumpLp.type = 'lowpass';
+    thumpLp.frequency.value = 135;
+    const thumpGain = this.ctx.createGain();
+    thumpGain.gain.setValueAtTime(0.001, now);
+    thumpGain.gain.linearRampToValueAtTime(0.16, now + 0.018);
+    thumpGain.gain.exponentialRampToValueAtTime(0.0008, now + 0.52);
+    thumpOsc.connect(thumpLp);
+    thumpLp.connect(thumpGain);
+    thumpGain.connect(outNode);
+    thumpOsc.start(now);
+    thumpOsc.stop(now + 0.55);
+
+    // 2. Distant metallic T-bar grid / filing drawer rattle tail
+    const rattle = this.ctx.createBufferSource();
+    rattle.buffer = this.noiseBuffer;
+    const rattleBp = this.ctx.createBiquadFilter();
+    rattleBp.type = 'bandpass';
+    rattleBp.frequency.setValueAtTime(780, now + 0.04);
+    rattleBp.frequency.exponentialRampToValueAtTime(420, now + 0.72);
+    rattleBp.Q.value = 2.6;
+    const rattleGain = this.ctx.createGain();
+    rattleGain.gain.setValueAtTime(0.0008, now);
+    rattleGain.gain.linearRampToValueAtTime(0.085, now + 0.06);
+    rattleGain.gain.exponentialRampToValueAtTime(0.0006, now + 0.85);
+    rattle.connect(rattleBp);
+    rattleBp.connect(rattleGain);
+    rattleGain.connect(outNode);
+    rattle.start(now, Math.random() * 1.2, 0.9);
+  }
 }
 
 export const audioEngine = new ProceduralAudioEngine();

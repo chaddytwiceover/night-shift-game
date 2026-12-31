@@ -1,18 +1,22 @@
 import { useEffect, useMemo, useRef, type RefObject } from 'react';
 import * as THREE from 'three';
-import { useFrame } from '@react-three/fiber';
+import { useFrame, useLoader } from '@react-three/fiber';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
+import marcusHaleGlbUrl from '../../assets/models/NS_MarcusHale_407.glb?url';
 import { audioEngine } from '../../services/audio';
 import { useGameStore } from '../../state/useGameStore';
 import {
   noopRaycast,
-  SHARED_BOX,
   SHARED_CIRCLE_24,
   SHARED_PLANE,
-  SHARED_SPHERE_8,
 } from '../../three/sharedPropAssets';
 import { hallwayAnomalySignal } from './anomalySignal';
 import { isReduceFlashing, sampleElectricalFlicker } from './electricalFlicker';
 import { advanceScareDirector, tryStartScare } from './scareDirector';
+
+// Preload the rigged Blender 4.0.2 Marcus Hale (#407) GLB during BootLoadingScreen
+useLoader.preload(GLTFLoader, marcusHaleGlbUrl);
 
 // Zero-GC module-scope math scratch objects
 const _camForward = new THREE.Vector3();
@@ -22,39 +26,7 @@ const _toTarget = new THREE.Vector3();
 const _worldUp = new THREE.Vector3(0, 1, 0);
 const _breathWorldPos = new THREE.Vector3();
 
-// Immortal shared geometries across both Marcus Hale (#407) apparition rigs
-const HALE_LEG_GEO = new THREE.CapsuleGeometry(0.068, 0.68, 6, 10);
-const HALE_SKIRT_GEO = new THREE.CylinderGeometry(0.175, 0.265, 0.56, 14);
-const HALE_HEM_GEO = new THREE.CylinderGeometry(0.256, 0.272, 0.065, 14);
-const HALE_CHEST_GEO = new THREE.CylinderGeometry(0.215, 0.172, 0.48, 14);
-const HALE_BELT_GEO = new THREE.CylinderGeometry(0.182, 0.186, 0.055, 14);
-const HALE_SHOULDER_GEO = new THREE.CapsuleGeometry(0.088, 0.36, 6, 10);
-const HALE_COLLAR_GEO = new THREE.CylinderGeometry(
-  0.145,
-  0.135,
-  0.15,
-  12,
-  1,
-  true,
-  Math.PI * 0.68,
-  Math.PI * 1.64,
-);
-const HALE_COLLAR_RIME_GEO = new THREE.CylinderGeometry(
-  0.152,
-  0.142,
-  0.055,
-  12,
-  1,
-  true,
-  Math.PI * 0.65,
-  Math.PI * 1.7,
-);
-const HALE_NECK_GEO = new THREE.CylinderGeometry(0.048, 0.058, 0.11, 10);
-const HALE_HEAD_GEO = new THREE.SphereGeometry(0.112, 14, 12);
-const HALE_CAP_GEO = new THREE.CylinderGeometry(0.122, 0.112, 0.075, 14);
-const HALE_UPPER_ARM_GEO = new THREE.CapsuleGeometry(0.056, 0.27, 6, 8);
-const HALE_FOREARM_GEO = new THREE.CapsuleGeometry(0.048, 0.28, 6, 8);
-const HALE_CUFF_GEO = new THREE.CylinderGeometry(0.054, 0.056, 0.048, 10);
+// Shared geometry for drifting sub-zero ice-rime motes around Marcus Hale
 const HALE_MOTE_GEO = new THREE.OctahedronGeometry(0.011, 0);
 
 function mulberry32(seed: number): () => number {
@@ -564,6 +536,12 @@ function setHaleSuiteOpacity(suite: HaleMaterialSuite, alpha: number, eyeBoost =
   suite.mote.opacity = Math.min(0.52, clamped * 0.55);
 }
 
+type MarcusHalePoseName =
+  | 'Corridor_Stalk_Idle'
+  | 'Pilaster_Peek_Lean'
+  | 'Glass_Handprint_Reach'
+  | 'A_Pose_Bind';
+
 interface MarcusHaleRigProps {
   suite: HaleMaterialSuite;
   headRef?: RefObject<THREE.Group | null>;
@@ -574,13 +552,20 @@ interface MarcusHaleRigProps {
   breathGroupRef?: RefObject<THREE.Group | null>;
   motesGroupRef?: RefObject<THREE.Group | null>;
   heightScale?: number;
+  poseName?: MarcusHalePoseName;
+}
+
+interface ClonedHaleMatRecord {
+  mat: THREE.MeshStandardMaterial;
+  isEye: boolean;
+  baseEmissiveIntensity: number;
 }
 
 /**
- * Expanded 22-part procedural 3D character rig for Former Night Officer Marcus Hale (#407).
- * Pivoted at bottom-center (y = 0). Combines a heavy dark winter security overcoat,
- * upturned frost-rimmed storm collar, shoulder epaulets, swinging Meridian #407 ID lanyard,
- * security visor cap, recessed pale ice-blue eyes, floor hoarfrost ring, and cold breath plumes.
+ * Authored Blender 4.0.2 rigged 3D character for Former Night Officer Marcus Hale (#407)
+ * loaded from `NS_MarcusHale_407.glb` (28-bone skeleton, packed #407 badge & frost textures,
+ * and 4 baked NLA horror animations), layered with radial floor hoarfrost, breath condensation,
+ * and drifting sub-zero ice motes.
  */
 function MarcusHaleRig({
   suite,
@@ -592,14 +577,142 @@ function MarcusHaleRig({
   breathGroupRef,
   motesGroupRef,
   heightScale = 1,
+  poseName = 'Corridor_Stalk_Idle',
 }: MarcusHaleRigProps) {
+  const gltf = useLoader(GLTFLoader, marcusHaleGlbUrl);
+
+  const instance = useMemo(() => {
+    const clonedScene = SkeletonUtils.clone(gltf.scene);
+    const matRecords: ClonedHaleMatRecord[] = [];
+    let headBone: THREE.Object3D | null = null;
+    let spineBone: THREE.Object3D | null = null;
+
+    clonedScene.traverse((obj) => {
+      if (obj.name === 'Head') headBone = obj;
+      if (obj.name === 'Spine_01') spineBone = obj;
+
+      if (obj instanceof THREE.Mesh) {
+        obj.frustumCulled = false;
+        obj.castShadow = false;
+        obj.receiveShadow = false;
+        obj.renderOrder = 3;
+        obj.raycast = noopRaycast;
+
+        const cloneOne = (src: THREE.Material): THREE.Material => {
+          const cloned = src.clone();
+          if (cloned instanceof THREE.MeshStandardMaterial) {
+            const isEye = cloned.name === 'M_Hale_CryoEyes';
+            cloned.transparent = true;
+            cloned.opacity = 0;
+            cloned.depthWrite = false;
+            if (isEye) {
+              cloned.emissive = new THREE.Color('#a6def8');
+            }
+            matRecords.push({
+              mat: cloned,
+              isEye,
+              baseEmissiveIntensity: cloned.emissiveIntensity || (isEye ? 1.4 : 0),
+            });
+          }
+          return cloned;
+        };
+
+        obj.material = Array.isArray(obj.material)
+          ? obj.material.map(cloneOne)
+          : cloneOne(obj.material as THREE.Material);
+      }
+    });
+
+    const mixer = new THREE.AnimationMixer(clonedScene);
+    const clip =
+      gltf.animations.find((a) => a.name === poseName) ??
+      gltf.animations.find((a) => a.name === 'Corridor_Stalk_Idle') ??
+      gltf.animations[0];
+
+    if (clip) {
+      const action = mixer.clipAction(clip);
+      action.setLoop(THREE.LoopRepeat, Infinity);
+      action.play();
+      mixer.update(0.016);
+    }
+
+    return {
+      clonedScene,
+      matRecords,
+      mixer,
+      headBone: headBone as THREE.Object3D | null,
+      spineBone: spineBone as THREE.Object3D | null,
+    };
+  }, [gltf, poseName]);
+
+  // Dispose only per-instance cloned materials & stop mixer on unmount (shared GLB textures stay cached)
+  useEffect(() => {
+    return () => {
+      instance.mixer.stopAllAction();
+      for (let i = 0; i < instance.matRecords.length; i++) {
+        instance.matRecords[i].mat.dispose();
+      }
+    };
+  }, [instance]);
+
+  const lastAlphaRef = useRef(-1);
+
+  // Zero-GC per-frame sync from parent encounter opacity, eye boost, NLA mixer & subtle head tracking
+  useFrame((_state, rawDelta) => {
+    const dt = Math.min(rawDelta, 0.05);
+    const alpha = suite.coat.opacity;
+
+    if (alpha > 0.004 || lastAlphaRef.current > 0.004) {
+      lastAlphaRef.current = alpha;
+      const eyeBoost = suite.eyes.emissiveIntensity;
+      const shouldWriteDepth = alpha > 0.62;
+
+      for (let i = 0; i < instance.matRecords.length; i++) {
+        const rec = instance.matRecords[i];
+        rec.mat.opacity = rec.isEye ? Math.min(0.98, alpha * 1.05) : alpha;
+        rec.mat.depthWrite = shouldWriteDepth;
+        if (rec.isEye) {
+          rec.mat.emissiveIntensity = Math.max(rec.baseEmissiveIntensity, eyeBoost * 1.45);
+        }
+      }
+
+      if (alpha > 0.004) {
+        instance.mixer.update(dt);
+
+        // Layer subtle parent encounter head-tracking onto the real GLB Head bone
+        if (instance.headBone && headRef?.current) {
+          instance.headBone.rotation.y += THREE.MathUtils.clamp(
+            headRef.current.rotation.y * 0.45,
+            -0.38,
+            0.38,
+          );
+          instance.headBone.rotation.x += THREE.MathUtils.clamp(
+            headRef.current.rotation.x * 0.45,
+            -0.24,
+            0.24,
+          );
+        }
+        if (instance.spineBone && torsoRef?.current) {
+          instance.spineBone.rotation.z += THREE.MathUtils.clamp(
+            torsoRef.current.rotation.z * 0.4,
+            -0.14,
+            0.14,
+          );
+        }
+      }
+    }
+  });
+
+  // Model is authored at canonical 1.92m; clamp heightScale gently so cap clears 2.24m doorframes
+  const clampedHeightScale = Math.min(1.03, Math.max(0.96, heightScale));
+
   return (
-    <group scale={[1, heightScale, 1]}>
+    <group scale={[1, clampedHeightScale, 1]}>
       {/* Grounded contact shadow disc + spreading radial floor hoarfrost decal */}
       <mesh
         position={[0, 0.013, 0]}
         rotation={[-Math.PI / 2, 0, 0]}
-        scale={[0.42, 0.42, 1]}
+        scale={[0.44, 0.44, 1]}
         geometry={SHARED_CIRCLE_24}
         material={suite.contactShadow}
         renderOrder={2}
@@ -608,233 +721,24 @@ function MarcusHaleRig({
       <mesh
         position={[0, 0.017, 0]}
         rotation={[-Math.PI / 2, 0, 0]}
-        scale={[0.78, 0.78, 1]}
+        scale={[0.82, 0.82, 1]}
         geometry={SHARED_CIRCLE_24}
         material={suite.floorFrost}
         renderOrder={2}
         raycast={noopRaycast}
       />
 
-      {/* Heavy winter security boots & lower trousers */}
-      {([-0.105, 0.105] as const).map((lx, idx) => (
-        <group key={idx} position={[lx, 0, 0]}>
-          <mesh
-            position={[0, 0.055, 0.035]}
-            scale={[0.105, 0.11, 0.23]}
-            geometry={SHARED_BOX}
-            material={suite.coat}
-            renderOrder={3}
-            raycast={noopRaycast}
-          />
-          <mesh
-            position={[0, 0.02, 0.04]}
-            scale={[0.112, 0.032, 0.24]}
-            geometry={SHARED_BOX}
-            material={suite.rime}
-            renderOrder={3}
-            raycast={noopRaycast}
-          />
-          <mesh
-            position={[0, 0.45, 0]}
-            geometry={HALE_LEG_GEO}
-            material={suite.coat}
-            renderOrder={3}
-            raycast={noopRaycast}
-          />
-        </group>
-      ))}
+      {/* Skinned Blender 4.0.2 Marcus Hale (#407) GLB Character */}
+      <primitive object={instance.clonedScene} />
 
-      {/* Articulated upper body & winter trench overcoat */}
-      <group ref={torsoRef} position={[0, 0.88, 0]}>
-        {/* Flared lower overcoat skirt + frost-encrusted bottom hem band */}
-        <mesh
-          position={[0, -0.04, 0]}
-          geometry={HALE_SKIRT_GEO}
-          material={suite.coat}
-          renderOrder={3}
-          raycast={noopRaycast}
-        />
-        <mesh
-          position={[0, -0.295, 0]}
-          geometry={HALE_HEM_GEO}
-          material={suite.rime}
-          renderOrder={3}
-          raycast={noopRaycast}
-        />
-
-        {/* Double-breasted wool chest + waist belt */}
-        <mesh
-          position={[0, 0.36, 0]}
-          geometry={HALE_CHEST_GEO}
-          material={suite.coat}
-          renderOrder={3}
-          raycast={noopRaycast}
-        />
-        <mesh
-          position={[0, 0.14, 0]}
-          geometry={HALE_BELT_GEO}
-          material={suite.strap}
-          renderOrder={3}
-          raycast={noopRaycast}
-        />
-        {/* Tarnished belt buckle */}
-        <mesh
-          position={[0, 0.14, 0.184]}
-          scale={[0.046, 0.052, 0.014]}
-          geometry={SHARED_BOX}
-          material={suite.clip}
-          renderOrder={4}
-          raycast={noopRaycast}
-        />
-
-        {/* Structured coat shoulders + frost-rimmed shoulder epaulets */}
-        <mesh
-          position={[0, 0.565, 0]}
-          rotation={[0, 0, Math.PI / 2]}
-          geometry={HALE_SHOULDER_GEO}
-          material={suite.coat}
-          renderOrder={3}
-          raycast={noopRaycast}
-        />
-        {([-0.19, 0.19] as const).map((ex, i) => (
-          <mesh
-            key={i}
-            position={[ex, 0.642, 0]}
-            rotation={[0, 0, ex < 0 ? 0.16 : -0.16]}
-            scale={[0.14, 0.024, 0.11]}
-            geometry={SHARED_BOX}
-            material={suite.rime}
-            renderOrder={4}
-            raycast={noopRaycast}
-          />
-        ))}
-
-        {/* High Upturned Frost-Rimmed Storm Collar framing the shadowed face */}
-        <group position={[0, 0.635, 0]}>
-          <mesh
-            position={[0, 0.055, -0.02]}
-            geometry={HALE_COLLAR_GEO}
-            material={suite.coat}
-            renderOrder={3}
-            raycast={noopRaycast}
-          />
-          <mesh
-            position={[0, 0.115, -0.015]}
-            geometry={HALE_COLLAR_RIME_GEO}
-            material={suite.rime}
-            renderOrder={4}
-            raycast={noopRaycast}
-          />
-          <mesh
-            position={[-0.085, -0.04, 0.145]}
-            rotation={[0.2, 0.28, 0.32]}
-            scale={[0.075, 0.2, 0.022]}
-            geometry={SHARED_BOX}
-            material={suite.rime}
-            renderOrder={4}
-            raycast={noopRaycast}
-          />
-          <mesh
-            position={[0.085, -0.04, 0.145]}
-            rotation={[0.2, -0.28, -0.32]}
-            scale={[0.075, 0.2, 0.022]}
-            geometry={SHARED_BOX}
-            material={suite.rime}
-            renderOrder={4}
-            raycast={noopRaycast}
-          />
-        </group>
-
-        {/* Swinging Meridian Security ID Lanyard & Laminated Badge (#407) */}
-        <group ref={lanyardRef} position={[0, 0.58, 0.165]}>
-          <mesh
-            position={[-0.042, -0.085, 0.018]}
-            rotation={[-0.12, 0, 0.36]}
-            scale={[0.014, 0.2, 0.005]}
-            geometry={SHARED_BOX}
-            material={suite.strap}
-            renderOrder={4}
-            raycast={noopRaycast}
-          />
-          <mesh
-            position={[0.042, -0.085, 0.018]}
-            rotation={[-0.12, 0, -0.36]}
-            scale={[0.014, 0.2, 0.005]}
-            geometry={SHARED_BOX}
-            material={suite.strap}
-            renderOrder={4}
-            raycast={noopRaycast}
-          />
-          <mesh
-            position={[0, -0.185, 0.032]}
-            scale={[0.022, 0.024, 0.012]}
-            geometry={SHARED_BOX}
-            material={suite.clip}
-            renderOrder={4}
-            raycast={noopRaycast}
-          />
-          <mesh
-            position={[0, -0.242, 0.035]}
-            scale={[0.068, 0.098, 0.006]}
-            geometry={SHARED_BOX}
-            material={suite.badge}
-            renderOrder={4}
-            raycast={noopRaycast}
-          />
-        </group>
-
-        {/* Articulated Head, Peaked Night-Guard Cap & Recessed Pale Ice-Blue Eyes */}
-        <group ref={headRef} position={[0, 0.65, 0]}>
-          <mesh
-            position={[0, 0.055, 0]}
-            geometry={HALE_NECK_GEO}
-            material={suite.skin}
-            renderOrder={3}
-            raycast={noopRaycast}
-          />
-          <mesh
-            position={[0, 0.2, 0]}
-            scale={[0.92, 1.14, 0.98]}
-            geometry={HALE_HEAD_GEO}
-            material={suite.skin}
-            renderOrder={3}
-            raycast={noopRaycast}
-          />
-          <mesh
-            position={[0, 0.285, -0.008]}
-            geometry={HALE_CAP_GEO}
-            material={suite.coat}
-            renderOrder={3}
-            raycast={noopRaycast}
-          />
-          <mesh
-            position={[0, 0.252, 0.095]}
-            rotation={[0.24, 0, 0]}
-            scale={[0.16, 0.014, 0.095]}
-            geometry={SHARED_BOX}
-            material={suite.rime}
-            renderOrder={4}
-            raycast={noopRaycast}
-          />
-          <mesh
-            position={[-0.037, 0.206, 0.098]}
-            scale={[0.0095, 0.0095, 0.0095]}
-            geometry={SHARED_SPHERE_8}
-            material={suite.eyes}
-            renderOrder={5}
-            raycast={noopRaycast}
-          />
-          <mesh
-            position={[0.037, 0.206, 0.098]}
-            scale={[0.0095, 0.0095, 0.0095]}
-            geometry={SHARED_SPHERE_8}
-            material={suite.eyes}
-            renderOrder={5}
-            raycast={noopRaycast}
-          />
-
-          {/* Pooled cold exhaled breath vapor puffs rising from mouth/collar */}
-          <group ref={breathGroupRef} position={[0, 0.135, 0.125]}>
+      {/* Lightweight proxy groups preserving parent encounter ref choreography & breath origin */}
+      <group ref={torsoRef} position={[0, 0.92, 0]}>
+        <group ref={lanyardRef} position={[0, 0.56, 0.17]} />
+        <group ref={leftArmRef} position={[-0.25, 0.54, 0]} />
+        <group ref={rightArmRef} position={[0.25, 0.54, 0]} />
+        <group ref={headRef} position={[0, 0.66, 0]}>
+          {/* Pooled cold exhaled breath vapor puffs rising from Marcus's mouth/collar */}
+          <group ref={breathGroupRef} position={[0, 0.08, 0.14]}>
             {[0, 1, 2].map((i) => (
               <mesh
                 key={i}
@@ -845,72 +749,6 @@ function MarcusHaleRig({
               />
             ))}
           </group>
-        </group>
-
-        {/* Left articulated overcoat sleeve, frost-rimmed cuff & pale hand */}
-        <group ref={leftArmRef} position={[-0.25, 0.54, 0]}>
-          <mesh
-            position={[0, -0.17, 0]}
-            geometry={HALE_UPPER_ARM_GEO}
-            material={suite.coat}
-            renderOrder={3}
-            raycast={noopRaycast}
-          />
-          <mesh
-            position={[0.01, -0.46, 0.02]}
-            geometry={HALE_FOREARM_GEO}
-            material={suite.coat}
-            renderOrder={3}
-            raycast={noopRaycast}
-          />
-          <mesh
-            position={[0.01, -0.58, 0.02]}
-            geometry={HALE_CUFF_GEO}
-            material={suite.rime}
-            renderOrder={4}
-            raycast={noopRaycast}
-          />
-          <mesh
-            position={[0.01, -0.66, 0.028]}
-            scale={[0.038, 0.038, 0.038]}
-            geometry={SHARED_SPHERE_8}
-            material={suite.skin}
-            renderOrder={3}
-            raycast={noopRaycast}
-          />
-        </group>
-
-        {/* Right articulated overcoat sleeve, frost-rimmed cuff & pale hand */}
-        <group ref={rightArmRef} position={[0.25, 0.54, 0]}>
-          <mesh
-            position={[0, -0.17, 0]}
-            geometry={HALE_UPPER_ARM_GEO}
-            material={suite.coat}
-            renderOrder={3}
-            raycast={noopRaycast}
-          />
-          <mesh
-            position={[-0.01, -0.46, 0.02]}
-            geometry={HALE_FOREARM_GEO}
-            material={suite.coat}
-            renderOrder={3}
-            raycast={noopRaycast}
-          />
-          <mesh
-            position={[-0.01, -0.58, 0.02]}
-            geometry={HALE_CUFF_GEO}
-            material={suite.rime}
-            renderOrder={4}
-            raycast={noopRaycast}
-          />
-          <mesh
-            position={[-0.01, -0.66, 0.028]}
-            scale={[0.038, 0.038, 0.038]}
-            geometry={SHARED_SPHERE_8}
-            material={suite.skin}
-            renderOrder={3}
-            raycast={noopRaycast}
-          />
         </group>
       </group>
 
@@ -1615,7 +1453,8 @@ function FrostedGlassVestibuleFigure() {
           rightArmRef={rightArmRef}
           lanyardRef={lanyardRef}
           breathGroupRef={breathGroupRef}
-          heightScale={1.04}
+          heightScale={1.0}
+          poseName="Glass_Handprint_Reach"
         />
       </group>
     </group>

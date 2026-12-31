@@ -32,6 +32,7 @@ import type {
   GameMode,
   InteractablePrompt,
   MemoDocument,
+  ObstacleShiftId,
   PatrolCheckpointId,
   PerfMetrics,
   PlayerSettings,
@@ -108,9 +109,59 @@ function cloneDefaultStory(): StoryProgressState {
     reportedTopics: [],
     loggedAnomalies: [],
     triggeredClockBeats: [],
+    triggeredObstacleShifts: [],
     timeline: DEFAULT_STORY_PROGRESS.timeline.map((entry) => ({ ...entry })),
   };
 }
+
+interface ObstacleShiftSpec {
+  id: ObstacleShiftId;
+  requiredAct: 2 | 3;
+  anchor: [number, number];
+  forbiddenZones: ZoneId[];
+  minDist: number;
+  pan: number;
+  hint: string;
+}
+
+const OBSTACLE_SHIFT_SPECS: ObstacleShiftSpec[] = [
+  {
+    id: 'act2-open-office-nw',
+    requiredAct: 2,
+    anchor: [4.6, 12.9],
+    forbiddenZones: ['open-office', 'central-corridor'],
+    minDist: 5.5,
+    pan: -0.25,
+    hint: 'A muffled metallic crash echoes from the Open Office ceiling grid...',
+  },
+  {
+    id: 'act2-east-alcove-ceiling',
+    requiredAct: 2,
+    anchor: [17.2, 3.55],
+    forbiddenZones: ['east-alcove', 'east-corridor'],
+    minDist: 5.5,
+    pan: 0.35,
+    hint: 'Something heavy gives way back near the East Bulkhead alcove...',
+  },
+  {
+    id: 'act3-central-corridor-barricade',
+    requiredAct: 3,
+    anchor: [9.55, 11.5],
+    forbiddenZones: ['central-corridor', 'conference-room', 'restrooms'],
+    minDist: 6.0,
+    pan: 0.2,
+    hint: 'Steel scrapes across corridor tile somewhere east of Maintenance 14-M...',
+  },
+  {
+    id: 'act3-elevator-arch-cart',
+    requiredAct: 3,
+    anchor: [15.95, 12.25],
+    forbiddenZones: ['elevator-lobby', 'reception-lobby'],
+    minDist: 6.0,
+    pan: 0.45,
+    hint: 'A heavy rolling thud echoes from the Elevator Lobby archway...',
+  },
+];
 
 export const DEFAULT_WORLD: WorldState = {
   lights: {
@@ -734,6 +785,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
       reportedTopics: [...(snapshot.world.story?.reportedTopics ?? [])],
       loggedAnomalies: (snapshot.world.story?.loggedAnomalies ?? []).map((a) => ({ ...a })),
       triggeredClockBeats: [...(snapshot.world.story?.triggeredClockBeats ?? [])],
+      triggeredObstacleShifts: [...(snapshot.world.story?.triggeredObstacleShifts ?? [])],
       kellermanSuspicion:
         typeof snapshot.world.story?.kellermanSuspicion === 'number'
           ? snapshot.world.story.kellermanSuspicion
@@ -807,6 +859,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
           reportedTopics: [...world.story.reportedTopics],
           loggedAnomalies: world.story.loggedAnomalies.map((a) => ({ ...a })),
           triggeredClockBeats: [...world.story.triggeredClockBeats],
+          triggeredObstacleShifts: [...world.story.triggeredObstacleShifts],
           timeline: world.story.timeline.map((e) => ({ ...e })),
         },
       },
@@ -1982,6 +2035,42 @@ export const useGameStore = create<GameStore>((set, get) => ({
     livePlayerTelemetry.pitch = pitch;
 
     const state = get();
+
+    // Evaluate off-screen Act II/III structural obstacle shifts safely away from the player
+    if (
+      state.mode === 'playing' &&
+      !state.world.story.endingReached &&
+      state.world.story.act >= 2 &&
+      state.world.story.triggeredObstacleShifts.length < OBSTACLE_SHIFT_SPECS.length
+    ) {
+      const triggered = state.world.story.triggeredObstacleShifts;
+      let nextShift: ObstacleShiftSpec | null = null;
+      for (let i = 0; i < OBSTACLE_SHIFT_SPECS.length; i++) {
+        const spec = OBSTACLE_SHIFT_SPECS[i];
+        if (state.world.story.act < spec.requiredAct) continue;
+        if (triggered.includes(spec.id)) continue;
+        if (spec.forbiddenZones.includes(zone)) continue;
+        const dist = Math.hypot(position[0] - spec.anchor[0], position[2] - spec.anchor[1]);
+        if (dist >= spec.minDist) {
+          nextShift = spec;
+          break;
+        }
+      }
+      if (nextShift) {
+        audioEngine.playDistantShiftCrash(nextShift.pan);
+        set((s) => ({
+          world: {
+            ...s.world,
+            story: {
+              ...s.world.story,
+              triggeredObstacleShifts: [...s.world.story.triggeredObstacleShifts, nextShift!.id],
+            },
+          },
+          statusBanner: s.statusBanner ?? nextShift!.hint,
+        }));
+      }
+    }
+
     const p = state.player;
     const hudChanged =
       p.currentZone !== zone ||

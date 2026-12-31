@@ -28,6 +28,7 @@ export const DEFAULT_STORY_PROGRESS: StoryProgressState = {
   reportedTopics: [],
   loggedAnomalies: [],
   triggeredClockBeats: [],
+  triggeredObstacleShifts: [],
   uncalledElevatorActive: false,
   timeline: [
     {

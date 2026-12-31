@@ -25,9 +25,11 @@ import { EastPublicWing } from './wings/EastPublicWing';
 import { WestContainmentWing } from './wings/WestContainmentWing';
 import {
   ArchiveRackModule,
+  ArchiveUtilityCart,
   AuxBreakerPanelProp,
   CeilingVent,
   CoffeeMug,
+  CollapsedCeilingDebris,
   CrtMonitorBank,
   DeskLamp,
   DesktopTowerPc,
@@ -41,6 +43,7 @@ import {
   InstancedBankerBoxes,
   InstancedBinders,
   InstancedPaperStacks,
+  MaintenanceCautionBarrier,
   MaterialLibraryProvider,
   MeridianPlaque,
   OfficeCorkboard,
@@ -52,6 +55,7 @@ import {
   SecurityDesk,
   SecurityDomeCamera,
   SwivelChair,
+  TippedFilingCabinet,
   WallClock,
   WallDirectoryBoard,
   WallLightSwitch,
@@ -755,6 +759,34 @@ export function SecuritySliceEnvironment({ isSoftwareGl }: SecuritySliceEnvironm
         rotation={[0, -Math.PI / 2, 0]}
         bays={4}
       />
+
+      {/* Floor 14 Spatial Obstacles: East Corridor & Alcove weaves + Act II ceiling collapse */}
+      <ArchiveUtilityCart
+        materials={materials}
+        position={[7.4, 0, -2.18]}
+        rotationY={0.28}
+      />
+      <MaintenanceCautionBarrier
+        materials={materials}
+        position={[13.55, 0, -2.16]}
+        rotationY={-0.32}
+        width={0.96}
+      />
+      <TippedFilingCabinet
+        materials={materials}
+        position={[16.22, 0, 2.55]}
+        rotationY={1.42}
+      />
+      {story.triggeredObstacleShifts.includes('act2-east-alcove-ceiling') && (
+        <CollapsedCeilingDebris
+          materials={materials}
+          position={[17.2, 0, 3.55]}
+          rotationY={Math.PI / 2}
+          spanWidth={3.25}
+          debrisDepth={1.08}
+          clearanceHeight={1.38}
+        />
+      )}
 
       {/* GPU-Instanced Environmental Clutter Batches (Archive Boxes, Paper Stacks & Audit Binders) */}
       <InstancedBankerBoxes materials={materials} items={FLOOR14_BANKER_BOXES} withColliders />
