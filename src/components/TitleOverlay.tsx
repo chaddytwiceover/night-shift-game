@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ChevronRight,
+  FileText,
   Gamepad2,
   Headphones,
   Keyboard,
@@ -21,7 +22,7 @@ interface TitleOverlayProps {
   onEnterPlay: () => void;
 }
 
-type MenuActionId = 'resume' | 'start' | 'settings' | 'controls';
+type MenuActionId = 'resume' | 'start' | 'settings' | 'controls' | 'character-sheet';
 
 export function TitleOverlay({ isReady, onEnterPlay }: TitleOverlayProps) {
   const hasSavedShift = useGameStore((s) => s.hasSavedShift);
@@ -29,6 +30,7 @@ export function TitleOverlay({ isReady, onEnterPlay }: TitleOverlayProps) {
   const startNewShift = useGameStore((s) => s.startNewShift);
   const resumeSavedShift = useGameStore((s) => s.resumeSavedShift);
   const setMode = useGameStore((s) => s.setMode);
+  const openCharacterSheet = useGameStore((s) => s.openCharacterSheet);
   const touchControls = useGameStore((s) => s.settings.touchControls);
   const masterVolume = useGameStore((s) => s.settings.masterVolume);
   const updateSettings = useGameStore((s) => s.updateSettings);
@@ -47,8 +49,8 @@ export function TitleOverlay({ isReady, onEnterPlay }: TitleOverlayProps) {
 
   const menuItems = useMemo<MenuActionId[]>(() => {
     return hasSavedShift
-      ? ['resume', 'start', 'settings', 'controls']
-      : ['start', 'settings', 'controls'];
+      ? ['resume', 'start', 'settings', 'controls', 'character-sheet']
+      : ['start', 'settings', 'controls', 'character-sheet'];
   }, [hasSavedShift]);
 
   const formattedSave = lastSavedAt
@@ -105,9 +107,11 @@ export function TitleOverlay({ isReady, onEnterPlay }: TitleOverlayProps) {
         setMode('paused');
       } else if (action === 'controls') {
         setShowControls(true);
+      } else if (action === 'character-sheet') {
+        openCharacterSheet('title');
       }
     },
-    [handleResumeClick, handleStartClick, setMode],
+    [handleResumeClick, handleStartClick, setMode, openCharacterSheet],
   );
 
   // Full PC keyboard menu navigation (ArrowUp/Down, W/S, Enter, Escape)
@@ -378,6 +382,27 @@ export function TitleOverlay({ isReady, onEnterPlay }: TitleOverlayProps) {
                 <span>Controls</span>
               </button>
             </div>
+
+            {/* Production Art & 3D Rig Dossier */}
+            <button
+              type="button"
+              onClick={() => openCharacterSheet('title')}
+              onMouseEnter={() => setFocusedIndex(menuItems.indexOf('character-sheet'))}
+              className={`group flex min-h-[44px] w-full items-center justify-between border px-3.5 py-2 text-left transition-colors ${
+                menuItems[focusedIndex] === 'character-sheet'
+                  ? 'border-[#89B4D4]/75 bg-[#131C24]/95 text-white'
+                  : 'border-white/12 bg-[#0D1217]/82 text-[#B8C4D0] hover:border-[#89B4D4]/45 hover:bg-[#121A22]/90 hover:text-white'
+              }`}
+            >
+              <span className="flex items-center gap-2 text-[11px] font-semibold tracking-[0.11em] uppercase">
+                <FileText className="h-3.5 w-3.5 text-[#89B4D4]" />
+                <span>Marcus Hale (#407) Character Sheet</span>
+              </span>
+              <span className="flex items-center gap-1.5 font-mono text-[10px] tracking-wider text-[#7F95AA] uppercase">
+                <span className="hidden sm:inline">3D + Specs</span>
+                <ChevronRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+              </span>
+            </button>
           </nav>
         </div>
       </main>

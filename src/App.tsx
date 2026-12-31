@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { Physics } from '@react-three/rapier';
 import { BootLoadingScreen, useAssetLoadingTracker } from './components/BootLoadingScreen';
+import { CharacterDesignSheet } from './components/CharacterDesignSheet';
 import { EndingOverlay } from './components/EndingOverlay';
 import { GameHud } from './components/GameHud';
 import { MemoModal } from './components/MemoModal';
@@ -52,6 +53,8 @@ function SceneReadySignal({ onMounted, onWarmed }: SceneReadySignalProps) {
 
 export default function App() {
   const mode = useGameStore((s) => s.mode);
+  const characterSheetReturnMode = useGameStore((s) => s.characterSheetReturnMode);
+  const closeCharacterSheet = useGameStore((s) => s.closeCharacterSheet);
   const fov = useGameStore((s) => s.settings.fov);
   const touchControls = useGameStore((s) => s.settings.touchControls);
   const hydrateFromStorage = useGameStore((s) => s.hydrateFromStorage);
@@ -206,6 +209,12 @@ export default function App() {
         {mode === 'log' && <ShiftLogModal onCloseReturnToPlay={requestPointerLock} />}
         {mode === 'terminal' && <SecurityTerminalModal onCloseReturnToPlay={requestPointerLock} />}
         {mode === 'ending' && <EndingOverlay onContinueExploring={requestPointerLock} />}
+        {mode === 'character-sheet' && (
+          <CharacterDesignSheet
+            returnDestination={characterSheetReturnMode}
+            onClose={closeCharacterSheet}
+          />
+        )}
 
         {/* Cinematic transition shutter when entering shift from title */}
         <div

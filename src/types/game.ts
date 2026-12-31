@@ -204,7 +204,8 @@ export type GameMode =
   | 'radio'
   | 'log'
   | 'terminal'
-  | 'ending';
+  | 'ending'
+  | 'character-sheet';
 
 export interface RadioLogEntry {
   id: string;

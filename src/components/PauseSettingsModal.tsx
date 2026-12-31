@@ -11,6 +11,7 @@ export function PauseSettingsModal({ onResumePlay }: PauseSettingsModalProps) {
   const saveCurrentShift = useGameStore((s) => s.saveCurrentShift);
   const resetPlayerPosition = useGameStore((s) => s.resetPlayerPosition);
   const setMode = useGameStore((s) => s.setMode);
+  const openCharacterSheet = useGameStore((s) => s.openCharacterSheet);
 
   const handleResume = () => {
     setMode('playing');
@@ -232,6 +233,13 @@ export function PauseSettingsModal({ onResumePlay }: PauseSettingsModalProps) {
               className="min-h-[44px] border border-white/15 bg-[#191F26] px-4 py-2 text-xs font-medium text-[#CFD5DC] transition-colors hover:border-white/30 hover:text-white"
             >
               Reset Position
+            </button>
+            <button
+              type="button"
+              onClick={() => openCharacterSheet('paused')}
+              className="min-h-[44px] border border-[#89B4D4]/30 bg-[#141D25] px-3.5 py-2 text-xs font-medium text-[#CFE0EF] transition-colors hover:border-[#89B4D4]/60 hover:text-white"
+            >
+              Marcus #407 Sheet
             </button>
             <button
               type="button"

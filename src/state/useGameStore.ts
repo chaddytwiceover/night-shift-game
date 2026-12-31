@@ -184,6 +184,7 @@ const caps = detectWebGLCapabilities();
 interface GameStore {
   initialized: boolean;
   mode: GameMode;
+  characterSheetReturnMode: 'title' | 'paused';
   pointerLocked: boolean;
   hasSavedShift: boolean;
   unlockedEndings: StoryEndingId[];
@@ -208,6 +209,8 @@ interface GameStore {
 
   hydrateFromStorage: () => Promise<void>;
   setMode: (mode: GameMode) => void;
+  openCharacterSheet: (from: 'title' | 'paused') => void;
+  closeCharacterSheet: () => void;
   setPointerLocked: (locked: boolean) => void;
   startNewShift: () => void;
   resumeSavedShift: () => Promise<void>;
@@ -547,6 +550,7 @@ async function consumeVoiceNdjsonStream(
 export const useGameStore = create<GameStore>((set, get) => ({
   initialized: false,
   mode: 'title',
+  characterSheetReturnMode: 'title',
   pointerLocked: false,
   hasSavedShift: false,
   unlockedEndings: [],
@@ -623,6 +627,21 @@ export const useGameStore = create<GameStore>((set, get) => ({
     const lightsActive = world.lights.officeOverhead || world.lights.corridorMain;
     audioEngine.setAmbientActive(mode === 'playing', lightsActive);
     set({ mode });
+  },
+
+  openCharacterSheet: (from) => {
+    resetTouchInput();
+    audioEngine.setAmbientActive(false, false);
+    set({
+      mode: 'character-sheet',
+      characterSheetReturnMode: from,
+      pointerLocked: false,
+    });
+  },
+
+  closeCharacterSheet: () => {
+    const returnMode = get().characterSheetReturnMode;
+    set({ mode: returnMode });
   },
 
   setPointerLocked: (locked) => {

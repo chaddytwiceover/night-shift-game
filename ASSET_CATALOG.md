@@ -89,6 +89,14 @@ Generated deterministically via [`tools/blender/nightshift_v03_security.py`](too
 | `ExitSign` | `NS_ExitSign_01.glb` | Top-center (`260` tris) | `Emissive exit face` (`exitSignFace`) + optional crimson spill | **Implemented** |
 | `DeskLamp` | `NS_DeskLamp_01.glb` | Bottom-center (`848` tris) | `Emissive tungsten bulb` + warm `PointLight` toggle | **Implemented** |
 
+### Character Asset — Marcus Hale (`#407`) (Rigged Blender 4.0.2 `.glb`)
+
+Generated deterministically via [`tools/blender/build_marcus_hale.py`](tools/blender/build_marcus_hale.py) and inspectable in-app from the **Marcus Hale (#407) Character Sheet** (accessible from the Title Screen and Pause Menu).
+
+| Asset | File & Specs | Rig & Animations | Materials & Textures | Status |
+| :--- | :--- | :--- | :--- | :--- |
+| **Marcus Hale (`#407`)** | `NS_MarcusHale_407.glb` (`683 KB`, `6,728` tris, `1.92 m` tall) + `tools/blender/exports/marcus_hale/marcus_hale_407.blend` | 28-bone Mixamo/Three.js skeleton + 4 NLA horror actions (`A_Pose_Bind`, `Corridor_Stalk_Idle`, `Pilaster_Peek_Lean`, `Glass_Handprint_Reach`) | 16 Principled BSDF materials + 5 packed procedural/PIL maps (wool weave, frost patina, `#407` laminated badge) | **Authored & Ready** |
+
 ---
 
 ## 4. Procedural Electronics, Environmental Details & GPU Instancing

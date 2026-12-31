@@ -1,0 +1,35 @@
+{
+  "character": "Marcus Hale (#407)",
+  "blenderVersion": "4.0.2",
+  "heightMeters": 1.92,
+  "triangles": 6728,
+  "bones": 28,
+  "actions": [
+    "A_Pose_Bind",
+    "Corridor_Stalk_Idle",
+    "Pilaster_Peek_Lean",
+    "Glass_Handprint_Reach"
+  ],
+  "materials": [
+    "M_Hale_DutyLeather",
+    "M_Hale_CapWool",
+    "M_Hale_WoolCoat",
+    "M_Hale_FrostRime",
+    "M_Hale_TarnishedBrass",
+    "M_Hale_FrostSkin",
+    "M_Hale_OrbitalDark",
+    "M_Hale_CryoEyes",
+    "M_Hale_PatentVisor",
+    "M_Hale_TarnishedMetal",
+    "M_Hale_FlashlightBody",
+    "M_Hale_CrackedLens",
+    "M_Hale_RadioPolymer",
+    "M_Hale_PttRed",
+    "M_Hale_LanyardStrap",
+    "M_Hale_BadgeCard"
+  ],
+  "glbBytes": 699336,
+  "glbKb": 682.9,
+  "blendKb": 1645.4,
+  "turnaroundRender": "tools/blender/exports/marcus_hale/marcus_hale_3d_turnaround.png"
+}
