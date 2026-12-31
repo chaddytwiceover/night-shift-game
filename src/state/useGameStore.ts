@@ -2060,7 +2060,6 @@ export const useGameStore = create<GameStore>((set, get) => ({
         st.triggerPermanentNightStaffEnding('shift-end');
       }
     }
-    }
   },
 
   updatePerfMetrics: (metrics) => {

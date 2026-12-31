@@ -14,7 +14,6 @@ import {
   CHILLER_LOG_MEMO,
   CONFERENCE_BINDER_MEMO,
   COPIER_SPOOL_MEMO,
-  formatShiftClock,
   VANCE_RESTROOM_NOTE_MEMO,
   formatShiftClock,
   formatZoneLabel,
