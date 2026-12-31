@@ -89,6 +89,21 @@ Generated deterministically via [`tools/blender/nightshift_v03_security.py`](too
 | `ExitSign` | `NS_ExitSign_01.glb` | Top-center (`260` tris) | `Emissive exit face` (`exitSignFace`) + optional crimson spill | **Implemented** |
 | `DeskLamp` | `NS_DeskLamp_01.glb` | Bottom-center (`848` tris) | `Emissive tungsten bulb` + warm `PointLight` toggle | **Implemented** |
 
+### V0.4 — Immersion & Obstacles Pack (8 Blender 4.0.2 `.glb` Models)
+
+Generated deterministically via [`tools/blender/nightshift_v04_immersion.py`](tools/blender/nightshift_v04_immersion.py) using canonical `palette.json` slots with automatic runtime micro-wear bindings.
+
+| Component | Authored Model | Pivot & Budget | Dynamic Runtime Overrides | Status |
+| :--- | :--- | :--- | :--- | :--- |
+| `OfficeTelephone` | `NS_OfficePhone_01.glb` | Bottom-center (`2,294` tris, `96.6 KB`) | `Emissive CRT phosphor` (PBX LCD) + `LED indicator amber` | **Implemented** |
+| `OfficePrinterCopier` | `NS_PrinterCopier_01.glb` | Bottom-center (`1,334` tris, `55.2 KB`) | `Scanner nameplate` (`printerPanel`) + resting `memoPaper` sheet | **Implemented** |
+| `WaterCoolerModule` | `NS_WaterCooler_01.glb` | Bottom-center (`2,064` tris, `78.7 KB`) | `Smoked dome acrylic` (`waterBottle`) + cold/hot spigots | **Implemented** |
+| `FireExtinguisherCabinet` | `NS_FireExtinguisher_01.glb` | Back-center (`1,252` tris, `51.8 KB`) | Canonical `Safety crimson paint`, `Brushed steel`, `Rubber` hose | **Implemented** |
+| `ArchiveUtilityCart` | `NS_ArchiveCart_01.glb` | Bottom-center (`2,836` tris, `107.9 KB`) | `bankerBox` / `bankerBoxLid` + optional `frosted` frame | **Implemented** |
+| `MaintenanceCautionBarrier` | `NS_CautionBarrier_01.glb` | Bottom-center (`1,320` tris, `50.2 KB`) | `Hazard yellow stripe` + proportional X-width scaling | **Implemented** |
+| `WallClock` | `NS_WallClock_01.glb` | Back-center (`776` tris, `31.5 KB`) | Circular UV `clockFace` dial + 3D hands frozen near 02:14 | **Implemented** |
+| `CoffeeMug` | `NS_CoffeeMug_01.glb` | Bottom-center (`936` tris, `34.1 KB`) | Lathe-turned ceramic body, dark coffee meniscus & coaster | **Implemented** |
+
 ### Character Asset — Marcus Hale (`#407`) (Rigged Blender 4.0.2 `.glb`)
 
 Generated deterministically via [`tools/blender/build_marcus_hale.py`](tools/blender/build_marcus_hale.py) and inspectable in-app from the **Marcus Hale (#407) Character Sheet** (accessible from the Title Screen and Pause Menu).

@@ -2,7 +2,10 @@ import { createContext, useContext, type ReactNode } from 'react';
 import * as THREE from 'three';
 import { useLoader } from '@react-three/fiber';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import archiveCartUrl from '../../assets/models/NS_ArchiveCart_01.glb?url';
 import breakerPanelUrl from '../../assets/models/NS_BreakerPanel_01.glb?url';
+import cautionBarrierUrl from '../../assets/models/NS_CautionBarrier_01.glb?url';
+import coffeeMugUrl from '../../assets/models/NS_CoffeeMug_01.glb?url';
 import cubiclePanelUrl from '../../assets/models/NS_CubiclePanel_01.glb?url';
 import deskLampUrl from '../../assets/models/NS_DeskLamp_01.glb?url';
 import deskUrl from '../../assets/models/NS_Desk_02.glb?url';
@@ -13,17 +16,22 @@ import emergencyStrobeUrl from '../../assets/models/NS_EmergencyStrobe_01.glb?ur
 import exitSignUrl from '../../assets/models/NS_ExitSign_01.glb?url';
 import fileCabinetTallUrl from '../../assets/models/NS_FileCabinet_01.glb?url';
 import fileCabinetLowUrl from '../../assets/models/NS_FileCabinet_02.glb?url';
+import fireExtinguisherUrl from '../../assets/models/NS_FireExtinguisher_01.glb?url';
 import fluorescentFixtureUrl from '../../assets/models/NS_FluorescentFixture_01.glb?url';
 import keycardScannerUrl from '../../assets/models/NS_KeycardScanner_01.glb?url';
 import keyboardMouseUrl from '../../assets/models/NS_KeyboardMouse_01.glb?url';
 import monitorUrl from '../../assets/models/NS_Monitor_01.glb?url';
 import officeChairUrl from '../../assets/models/NS_OfficeChair_02.glb?url';
+import officePhoneUrl from '../../assets/models/NS_OfficePhone_01.glb?url';
+import printerCopierUrl from '../../assets/models/NS_PrinterCopier_01.glb?url';
 import securityMonitorUrl from '../../assets/models/NS_SecurityMonitor_01.glb?url';
+import wallClockUrl from '../../assets/models/NS_WallClock_01.glb?url';
+import waterCoolerUrl from '../../assets/models/NS_WaterCooler_01.glb?url';
 import type { MaterialLibrary } from '../../three/materials';
 import { noopRaycast } from '../../three/sharedPropAssets';
 
 /**
- * Authored NIGHT SHIFT meshes (V0.1 Office Essentials + V0.3 Security Equipment):
+ * Authored NIGHT SHIFT meshes (V0.1 Office Essentials, V0.3 Security Equipment, V0.4 Immersion & Obstacles):
  * metres, front facing +Z, canonical material slot names bound to `MaterialLibrary.glbSlotMaterials`.
  */
 const MODEL_URLS = {
@@ -46,6 +54,15 @@ const MODEL_URLS = {
   exitSign: exitSignUrl,
   deskLamp: deskLampUrl,
   keyboardMouse: keyboardMouseUrl,
+  // V0.4 Immersion & Obstacles
+  officePhone: officePhoneUrl,
+  printerCopier: printerCopierUrl,
+  waterCooler: waterCoolerUrl,
+  fireExtinguisher: fireExtinguisherUrl,
+  archiveCart: archiveCartUrl,
+  cautionBarrier: cautionBarrierUrl,
+  wallClock: wallClockUrl,
+  coffeeMug: coffeeMugUrl,
 } as const;
 
 export type OfficeModelName = keyof typeof MODEL_URLS;

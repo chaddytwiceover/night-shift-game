@@ -4,11 +4,11 @@ import type { MaterialLibrary } from '../../three/materials';
 import {
   noopRaycast,
   SHARED_BOX,
-  SHARED_CYL_10,
   SHARED_CYL_12,
   SHARED_PLANE,
 } from '../../three/sharedPropAssets';
 import { FLOOR_HEIGHT } from '../architecture/constants';
+import { OfficeModel } from './OfficeModels';
 
 type Vec3 = [number, number, number];
 
@@ -25,8 +25,8 @@ export interface ArchiveUtilityCartProps {
 
 /**
  * Heavy institutional stainless-steel two-tier archive rolling cart loaded with
- * Meridian banker boxes and tilted audit binders. Bottom-center anchor at y = 0.
- * Footprint ~1.08 x 0.96 x 0.56 m.
+ * Meridian banker boxes and tilted audit binders (authored Blender 4.0.2 V0.4 GLB).
+ * Bottom-center anchor at y = 0. Footprint ~1.08 x 0.98 x 0.52 m.
  */
 export function ArchiveUtilityCart({
   materials,
@@ -34,8 +34,6 @@ export function ArchiveUtilityCart({
   rotationY = 0,
   frosted = false,
 }: ArchiveUtilityCartProps) {
-  const frameMat = frosted ? materials.brushedAluminum : materials.darkSteel;
-
   return (
     <RigidBody
       type="fixed"
@@ -44,149 +42,16 @@ export function ArchiveUtilityCart({
       rotation={[0, rotationY, 0]}
     >
       <CuboidCollider args={[0.56, 0.49, 0.3]} position={[0, 0.49, 0]} />
-
-      {/* Four rubberized swivel caster wheels & steel forks */}
-      {(
-        [
-          [-0.44, -0.21],
-          [0.44, -0.21],
-          [-0.44, 0.21],
-          [0.44, 0.21],
-        ] as [number, number][]
-      ).map(([cx, cz], idx) => (
-        <group key={`caster-${idx}`} position={[cx, 0, cz]}>
-          <mesh
-            position={[0, 0.048, 0]}
-            rotation={[Math.PI / 2, 0, 0]}
-            scale={[0.048, 0.028, 0.048]}
-            geometry={SHARED_CYL_10}
-            material={materials.baseboard}
-            castShadow
-            raycast={noopRaycast}
-          />
-          <mesh
-            position={[0, 0.095, 0]}
-            scale={[0.036, 0.06, 0.036]}
-            geometry={SHARED_BOX}
-            material={frameMat}
-            raycast={noopRaycast}
-          />
-        </group>
-      ))}
-
-      {/* Lower & upper brushed stainless steel tray shelves with raised lip rails */}
-      {[0.14, 0.66].map((sy, idx) => (
-        <group key={`shelf-${idx}`} position={[0, sy, 0]}>
-          <mesh
-            scale={[1.04, 0.036, 0.52]}
-            geometry={SHARED_BOX}
-            material={materials.brushedAluminum}
-            castShadow
-            receiveShadow
-            raycast={noopRaycast}
-          />
-          <mesh
-            position={[0, 0.028, 0.25]}
-            scale={[1.04, 0.028, 0.018]}
-            geometry={SHARED_BOX}
-            material={frameMat}
-            raycast={noopRaycast}
-          />
-          <mesh
-            position={[0, 0.028, -0.25]}
-            scale={[1.04, 0.028, 0.018]}
-            geometry={SHARED_BOX}
-            material={frameMat}
-            raycast={noopRaycast}
-          />
-        </group>
-      ))}
-
-      {/* Four corner tubular steel upright stanchions */}
-      {(
-        [
-          [-0.5, -0.24],
-          [0.5, -0.24],
-          [-0.5, 0.24],
-          [0.5, 0.24],
-        ] as [number, number][]
-      ).map(([px, pz], idx) => (
-        <mesh
-          key={`post-${idx}`}
-          position={[px, 0.48, pz]}
-          scale={[0.016, 0.78, 0.016]}
-          geometry={SHARED_CYL_10}
-          material={frameMat}
-          castShadow
-          raycast={noopRaycast}
-        />
-      ))}
-
-      {/* Push handle bar on +X end */}
-      <mesh
-        position={[0.53, 0.89, 0]}
-        rotation={[Math.PI / 2, 0, 0]}
-        scale={[0.016, 0.5, 0.016]}
-        geometry={SHARED_CYL_10}
-        material={materials.brushedAluminum}
-        castShadow
-        raycast={noopRaycast}
+      <OfficeModel
+        name="archiveCart"
+        materials={materials}
+        decorative
+        materialInstances={{
+          'Warm gray laminate': materials.bankerBox,
+          'Office putty': materials.bankerBoxLid,
+          ...(frosted ? { 'Hammered enamel steel': materials.brushedAluminum } : {}),
+        }}
       />
-
-      {/* Lower shelf banker archive boxes */}
-      <mesh
-        position={[-0.22, 0.305, 0.01]}
-        rotation={[0, 0.06, 0]}
-        scale={[0.42, 0.28, 0.36]}
-        geometry={SHARED_BOX}
-        material={materials.bankerBox}
-        castShadow
-        receiveShadow
-        raycast={noopRaycast}
-      />
-      <mesh
-        position={[0.24, 0.305, -0.02]}
-        rotation={[0, -0.08, 0]}
-        scale={[0.4, 0.28, 0.36]}
-        geometry={SHARED_BOX}
-        material={materials.bankerBox}
-        castShadow
-        receiveShadow
-        raycast={noopRaycast}
-      />
-
-      {/* Upper shelf banker box + crooked lid + leaning actuarial binders */}
-      <mesh
-        position={[-0.22, 0.82, 0.02]}
-        rotation={[0, -0.07, 0]}
-        scale={[0.42, 0.28, 0.36]}
-        geometry={SHARED_BOX}
-        material={materials.bankerBox}
-        castShadow
-        receiveShadow
-        raycast={noopRaycast}
-      />
-      <mesh
-        position={[-0.21, 0.965, 0.03]}
-        rotation={[0, -0.14, 0.03]}
-        scale={[0.44, 0.04, 0.38]}
-        geometry={SHARED_BOX}
-        material={materials.bankerBoxLid}
-        castShadow
-        raycast={noopRaycast}
-      />
-      {[0.14, 0.21, 0.28, 0.36].map((bx, i) => (
-        <mesh
-          key={`binder-${i}`}
-          position={[bx, 0.82, -0.02 + (i % 2) * 0.03]}
-          rotation={[0, 0.08 * (i - 1), i === 3 ? -0.22 : 0.04]}
-          scale={[0.055, 0.3, 0.26]}
-          geometry={SHARED_BOX}
-          material={i % 2 === 0 ? materials.binderCover : materials.darkLaminate}
-          castShadow
-          raycast={noopRaycast}
-        />
-      ))}
     </RigidBody>
   );
 }
@@ -616,51 +481,12 @@ export function MaintenanceCautionBarrier({
       rotation={[0, rotationY, 0]}
     >
       <CuboidCollider args={[width / 2 + 0.02, 0.42, 0.26]} position={[0, 0.42, 0]} />
-
-      {/* Top hazard striped barricade plank */}
-      <mesh
-        position={[0, 0.72, 0]}
-        scale={[width, 0.16, 0.055]}
-        geometry={SHARED_BOX}
-        material={materials.hazardBeam}
-        castShadow
-        receiveShadow
-        raycast={noopRaycast}
+      <OfficeModel
+        name="cautionBarrier"
+        materials={materials}
+        scale={[width / 0.92, 1, 1]}
+        decorative
       />
-
-      {/* Lower cross-brace */}
-      <mesh
-        position={[0, 0.36, 0]}
-        scale={[width - 0.08, 0.075, 0.036]}
-        geometry={SHARED_BOX}
-        material={materials.darkSteel}
-        castShadow
-        raycast={noopRaycast}
-      />
-
-      {/* Twin angled A-frame galvanized steel legs */}
-      {([-width * 0.4, width * 0.4] as const).map((lx, idx) => (
-        <group key={`aframe-${idx}`} position={[lx, 0, 0]}>
-          <mesh
-            position={[0, 0.41, 0.12]}
-            rotation={[-0.24, 0, 0]}
-            scale={[0.042, 0.84, 0.042]}
-            geometry={SHARED_BOX}
-            material={materials.brushedAluminum}
-            castShadow
-            raycast={noopRaycast}
-          />
-          <mesh
-            position={[0, 0.41, -0.12]}
-            rotation={[0.24, 0, 0]}
-            scale={[0.042, 0.84, 0.042]}
-            geometry={SHARED_BOX}
-            material={materials.brushedAluminum}
-            castShadow
-            raycast={noopRaycast}
-          />
-        </group>
-      ))}
     </RigidBody>
   );
 }

@@ -1,0 +1,167 @@
+{
+  "pack": "V0.4 Immersion & Obstacles",
+  "assets": [
+    {
+      "name": "NS_OfficePhone_01",
+      "glb": "NS_OfficePhone_01.glb",
+      "bytes": 98964,
+      "triangles": 2294,
+      "pivot": "bottom-center",
+      "dimensions_m": [
+        0.2189,
+        0.102,
+        0.225
+      ],
+      "materials": [
+        "Rubber",
+        "Charcoal polymer",
+        "Hammered enamel steel",
+        "Emissive CRT phosphor",
+        "Aged CRT beige",
+        "LED indicator amber"
+      ]
+    },
+    {
+      "name": "NS_PrinterCopier_01",
+      "glb": "NS_PrinterCopier_01.glb",
+      "bytes": 56500,
+      "triangles": 1334,
+      "pivot": "bottom-center",
+      "dimensions_m": [
+        0.7389,
+        1.059,
+        0.6876
+      ],
+      "materials": [
+        "Rubber",
+        "Aged CRT beige",
+        "Office putty",
+        "Hammered enamel steel",
+        "Charcoal polymer",
+        "Warm gray laminate",
+        "Brushed steel",
+        "Scanner nameplate",
+        "LED indicator green"
+      ]
+    },
+    {
+      "name": "NS_WaterCooler_01",
+      "glb": "NS_WaterCooler_01.glb",
+      "bytes": 80556,
+      "triangles": 2064,
+      "pivot": "bottom-center",
+      "dimensions_m": [
+        0.4115,
+        1.408,
+        0.4
+      ],
+      "materials": [
+        "Rubber",
+        "Office putty",
+        "Charcoal polymer",
+        "Hammered enamel steel",
+        "Brushed steel",
+        "Slate upholstery",
+        "Safety crimson paint",
+        "Smoked dome acrylic"
+      ]
+    },
+    {
+      "name": "NS_FireExtinguisher_01",
+      "glb": "NS_FireExtinguisher_01.glb",
+      "bytes": 53052,
+      "triangles": 1252,
+      "pivot": "back-center",
+      "dimensions_m": [
+        0.33,
+        0.69,
+        0.167
+      ],
+      "materials": [
+        "Powder coated steel",
+        "Charcoal polymer",
+        "Brushed steel",
+        "Safety crimson paint",
+        "Hammered enamel steel",
+        "Office putty",
+        "Rubber"
+      ]
+    },
+    {
+      "name": "NS_ArchiveCart_01",
+      "glb": "NS_ArchiveCart_01.glb",
+      "bytes": 110516,
+      "triangles": 2836,
+      "pivot": "bottom-center",
+      "dimensions_m": [
+        1.0831,
+        0.9866,
+        0.522
+      ],
+      "materials": [
+        "Rubber",
+        "Hammered enamel steel",
+        "Brushed steel",
+        "Warm gray laminate",
+        "Office putty",
+        "Slate upholstery",
+        "Charcoal polymer"
+      ]
+    },
+    {
+      "name": "NS_CautionBarrier_01",
+      "glb": "NS_CautionBarrier_01.glb",
+      "bytes": 51424,
+      "triangles": 1320,
+      "pivot": "bottom-center",
+      "dimensions_m": [
+        0.92,
+        0.8497,
+        0.488
+      ],
+      "materials": [
+        "Hazard yellow stripe",
+        "Hammered enamel steel",
+        "Brushed steel",
+        "Rubber",
+        "Charcoal polymer"
+      ]
+    },
+    {
+      "name": "NS_WallClock_01",
+      "glb": "NS_WallClock_01.glb",
+      "bytes": 32232,
+      "triangles": 776,
+      "pivot": "back-center",
+      "dimensions_m": [
+        0.358,
+        0.358,
+        0.06
+      ],
+      "materials": [
+        "Brushed steel",
+        "Hammered enamel steel",
+        "Scanner nameplate",
+        "Charcoal polymer",
+        "Safety crimson paint"
+      ]
+    },
+    {
+      "name": "NS_CoffeeMug_01",
+      "glb": "NS_CoffeeMug_01.glb",
+      "bytes": 34892,
+      "triangles": 936,
+      "pivot": "bottom-center",
+      "dimensions_m": [
+        0.094,
+        0.0975,
+        0.094
+      ],
+      "materials": [
+        "Aged CRT beige",
+        "Rubber",
+        "Warm gray laminate"
+      ]
+    }
+  ]
+}

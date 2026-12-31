@@ -635,19 +635,12 @@ export function OfficeCorkboard({ materials, position = [0, 0, 0], rotation = [0
 export function WallClock({ materials, position = [0, 0, 0], rotation = [0, 0, 0] }: PropBaseProps) {
   return (
     <group position={position} rotation={rotation}>
-      <mesh
-        rotation={[Math.PI / 2, 0, 0]}
-        scale={[0.17, 0.036, 0.17]}
-        geometry={SHARED_CYL_24}
-        material={materials.darkSteel}
-        raycast={noopRaycast}
-      />
-      <mesh
-        position={[0, 0, 0.02]}
-        scale={[0.15, 0.15, 1]}
-        geometry={SHARED_CIRCLE_24}
-        material={materials.clockFace}
-        raycast={noopRaycast}
+      <OfficeModel
+        name="wallClock"
+        materials={materials}
+        decorative
+        castShadow={false}
+        materialInstances={{ 'Scanner nameplate': materials.clockFace }}
       />
     </group>
   );
@@ -746,27 +739,7 @@ export function ExitSign({
 export function CoffeeMug({ materials, position = [0, 0, 0] }: PropBaseProps) {
   return (
     <group position={position}>
-      <mesh
-        position={[0, 0.048, 0]}
-        geometry={MUG_BODY_GEO}
-        material={materials.crtBeige}
-        castShadow
-        raycast={noopRaycast}
-      />
-      <mesh
-        position={[0, 0.088, 0]}
-        scale={[0.032, 0.008, 0.032]}
-        geometry={SHARED_CYL_12}
-        material={materials.baseboard}
-        raycast={noopRaycast}
-      />
-      <mesh
-        position={[0.044, 0.048, 0]}
-        rotation={[0, 0, Math.PI / 2]}
-        geometry={MUG_HANDLE_GEO}
-        material={materials.crtBeige}
-        raycast={noopRaycast}
-      />
+      <OfficeModel name="coffeeMug" materials={materials} decorative />
     </group>
   );
 }
@@ -861,35 +834,7 @@ export function FireExtinguisherCabinet({
 }: PropBaseProps) {
   return (
     <group position={position} rotation={rotation}>
-      <mesh
-        position={[0, 0, 0.06]}
-        scale={[0.32, 0.68, 0.12]}
-        geometry={SHARED_BOX}
-        material={materials.brushedAluminum}
-        castShadow
-        raycast={noopRaycast}
-      />
-      <mesh
-        position={[0, 0, 0.122]}
-        scale={[0.24, 0.56, 0.01]}
-        geometry={SHARED_BOX}
-        material={materials.darkLaminate}
-        raycast={noopRaycast}
-      />
-      {/* Red canister visible inside */}
-      <mesh
-        position={[0, -0.05, 0.135]}
-        scale={[0.055, 0.36, 0.055]}
-        geometry={SHARED_CYL_12}
-        material={materials.fireRed}
-        raycast={noopRaycast}
-      />
-      <mesh
-        position={[0, 0.15, 0.135]}
-        geometry={EXTINGUISHER_NOZZLE_GEO}
-        material={materials.darkSteel}
-        raycast={noopRaycast}
-      />
+      <OfficeModel name="fireExtinguisher" materials={materials} decorative />
     </group>
   );
 }

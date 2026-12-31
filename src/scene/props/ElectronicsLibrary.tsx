@@ -278,92 +278,21 @@ export function OfficeTelephone({
     };
   }, [extensionLabel, id, onInteract]);
 
-  const partRaycast = onInteract ? undefined : noopRaycast;
-
   return (
     <group
       position={position}
       rotation={rotation}
       userData={interactable ? { interactable } : undefined}
     >
-      {/* Sloped dark-laminate phone base console */}
-      <mesh
-        position={[0, 0.028, 0]}
-        scale={[0.21, 0.052, 0.22]}
-        geometry={SHARED_BOX}
-        material={materials.darkLaminate}
-        raycast={partRaycast}
-        castShadow
-        receiveShadow
+      <OfficeModel
+        name="officePhone"
+        materials={materials}
+        decorative={!onInteract}
+        materialInstances={{
+          'Emissive CRT phosphor': lineActive ? PHONE_LCD_ACTIVE_MAT : PHONE_LCD_IDLE_MAT,
+          'LED indicator amber': lineActive ? SHARED_LED_RED_MAT : SHARED_LED_AMBER_DIM_MAT,
+        }}
       />
-      <mesh
-        position={[0.032, 0.06, -0.005]}
-        rotation={[0.22, 0, 0]}
-        scale={[0.135, 0.026, 0.19]}
-        geometry={SHARED_BOX}
-        material={materials.darkSteel}
-        raycast={noopRaycast}
-      />
-      {/* Monochrome LCD line readout strip */}
-      <mesh
-        position={[0.032, 0.088, -0.056]}
-        rotation={[-Math.PI / 2 + 0.22, 0, 0]}
-        scale={[0.1, 0.03, 1]}
-        geometry={SHARED_PLANE}
-        material={lineActive ? PHONE_LCD_ACTIVE_MAT : PHONE_LCD_IDLE_MAT}
-        raycast={noopRaycast}
-      />
-      {/* 12-key dial pad cluster */}
-      {[0, 1, 2, 3].map((row) =>
-        [0, 1, 2].map((col) => (
-          <mesh
-            key={`${row}-${col}`}
-            position={[0.004 + col * 0.028, 0.065 - row * 0.004, 0.002 + row * 0.024]}
-            scale={[0.018, 0.01, 0.014]}
-            geometry={SHARED_BOX}
-            material={materials.switchPlastic}
-            raycast={noopRaycast}
-          />
-        )),
-      )}
-      {/* Extension line indicator LED */}
-      <mesh
-        position={[0.085, 0.072, -0.01]}
-        scale={[0.012, 0.008, 0.012]}
-        geometry={SHARED_BOX}
-        material={lineActive ? SHARED_LED_RED_MAT : SHARED_LED_AMBER_DIM_MAT}
-        raycast={noopRaycast}
-      />
-
-      {/* Molded left-side handset resting in cradle */}
-      <group position={[-0.068, 0.078, 0]}>
-        {/* Grip bridge */}
-        <mesh
-          position={[0, 0.012, 0]}
-          scale={[0.034, 0.022, 0.14]}
-          geometry={SHARED_BOX}
-          material={materials.darkLaminate}
-          raycast={noopRaycast}
-          castShadow
-        />
-        {/* Ear & mouth cups */}
-        <mesh
-          position={[0, 0.004, -0.074]}
-          scale={[0.048, 0.034, 0.048]}
-          geometry={SHARED_BOX}
-          material={materials.darkLaminate}
-          raycast={noopRaycast}
-          castShadow
-        />
-        <mesh
-          position={[0, 0.004, 0.074]}
-          scale={[0.048, 0.034, 0.048]}
-          geometry={SHARED_BOX}
-          material={materials.darkLaminate}
-          raycast={noopRaycast}
-          castShadow
-        />
-      </group>
 
       {/* Invisible slightly expanded raycast target for effortless picking */}
       {onInteract && (
@@ -386,7 +315,7 @@ export interface OfficePrinterCopierProps extends ElectronicsBaseProps {
 
 /**
  * Freestanding corporate laser printer / multifunction copier (MERIDIAN MFP-4400)
- * pivoted bottom-center (y = 0), front facing +Z. Ready for Phase 6 Phantom Printer Job.
+ * pivoted bottom-center (y = 0), front facing +Z. Authored Blender 4.0.2 V0.4 GLB.
  */
 export function OfficePrinterCopier({
   materials,
@@ -410,117 +339,20 @@ export function OfficePrinterCopier({
     };
   }, [id, label, onInteract]);
 
-  const bodyRaycast = onInteract ? undefined : noopRaycast;
-
   return (
     <group
       position={position}
       rotation={rotation}
       userData={interactable ? { interactable } : undefined}
     >
-      {/* Rolling dark steel base plinth */}
-      <mesh
-        position={[0, 0.035, 0]}
-        scale={[0.64, 0.07, 0.6]}
-        geometry={SHARED_BOX}
-        material={materials.baseboard}
-        raycast={noopRaycast}
-      />
-      {/* Lower dual-tray paper feeder cabinet */}
-      <mesh
-        position={[0, 0.34, 0]}
-        scale={[0.66, 0.54, 0.62]}
-        geometry={SHARED_BOX}
-        material={materials.crtBeige}
-        raycast={bodyRaycast}
-        castShadow
-        receiveShadow
-      />
-      {/* Two pull-out paper tray faces + brushed handles */}
-      {[0.21, 0.45].map((ty, idx) => (
-        <group key={idx} position={[0, ty, 0.314]}>
-          <mesh
-            scale={[0.56, 0.2, 0.014]}
-            geometry={SHARED_BOX}
-            material={materials.switchPlastic}
-            raycast={noopRaycast}
-          />
-          <mesh
-            position={[0, 0.04, 0.014]}
-            scale={[0.16, 0.022, 0.018]}
-            geometry={SHARED_BOX}
-            material={materials.darkSteel}
-            raycast={noopRaycast}
-          />
-        </group>
-      ))}
-      {/* Main laser engine upper housing */}
-      <mesh
-        position={[0, 0.78, -0.02]}
-        scale={[0.68, 0.34, 0.58]}
-        geometry={SHARED_BOX}
-        material={materials.switchPlastic}
-        raycast={bodyRaycast}
-        castShadow
-        receiveShadow
-      />
-      {/* Recessed dark output tray alcove + resting printed sheet */}
-      <mesh
-        position={[-0.06, 0.82, 0.2]}
-        scale={[0.42, 0.14, 0.22]}
-        geometry={SHARED_BOX}
-        material={materials.darkLaminate}
-        raycast={noopRaycast}
-      />
-      <mesh
-        position={[-0.06, 0.765, 0.22]}
-        rotation={[0.04, 0.05, 0]}
-        scale={[0.21, 0.006, 0.28]}
-        geometry={SHARED_BOX}
-        material={materials.memoPaper}
-        raycast={noopRaycast}
-      />
-      {/* Hinged top ADF document scanner platen */}
-      <mesh
-        position={[0, 0.99, -0.03]}
-        scale={[0.68, 0.075, 0.56]}
-        geometry={SHARED_BOX}
-        material={materials.crtBeige}
-        raycast={bodyRaycast}
-        castShadow
-      />
-      <mesh
-        position={[0.06, 1.045, -0.05]}
-        scale={[0.44, 0.04, 0.36]}
-        geometry={SHARED_BOX}
-        material={materials.darkSteel}
-        raycast={noopRaycast}
-      />
-      {/* Angled front operator control panel with backlit LCD texture */}
-      <group position={[0.15, 0.96, 0.285]} rotation={[-0.45, 0, 0]}>
-        <mesh
-          scale={[0.32, 0.03, 0.14]}
-          geometry={SHARED_BOX}
-          material={materials.darkSteel}
-          raycast={bodyRaycast}
-          castShadow
-        />
-        <mesh
-          position={[0, 0.017, 0]}
-          rotation={[-Math.PI / 2, 0, 0]}
-          scale={[0.29, 0.115, 1]}
-          geometry={SHARED_PLANE}
-          material={materials.printerPanel}
-          raycast={noopRaycast}
-        />
-      </group>
-      {/* Side bypass tray folded flat */}
-      <mesh
-        position={[-0.355, 0.68, 0]}
-        scale={[0.03, 0.24, 0.36]}
-        geometry={SHARED_BOX}
-        material={materials.darkSteel}
-        raycast={noopRaycast}
+      <OfficeModel
+        name="printerCopier"
+        materials={materials}
+        decorative={!onInteract}
+        materialInstances={{
+          'Scanner nameplate': materials.printerPanel,
+          'Warm gray laminate': materials.memoPaper,
+        }}
       />
 
       {withCollider && (

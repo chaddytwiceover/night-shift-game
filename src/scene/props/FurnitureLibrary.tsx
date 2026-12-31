@@ -654,103 +654,19 @@ export function WaterCoolerModule({
 }: FurnitureBaseProps) {
   return (
     <group position={position} rotation={rotation}>
-      {/* Floor base plinth */}
-      <mesh
-        position={[0, 0.025, 0]}
-        scale={[0.35, 0.05, 0.35]}
-        geometry={SHARED_BOX}
-        material={materials.baseboard}
-        raycast={noopRaycast}
-      />
-      {/* Main white-enamel cabinet lower body */}
-      <mesh
-        position={[0, 0.5, 0]}
-        scale={[0.34, 0.9, 0.34]}
-        geometry={SHARED_BOX}
-        material={materials.ceramicWhite}
-        raycast={noopRaycast}
-        castShadow
-        receiveShadow
-      />
-      {/* Recessed dark dispensing alcove */}
-      <mesh
-        position={[0, 0.74, 0.145]}
-        scale={[0.25, 0.24, 0.065]}
-        geometry={SHARED_BOX}
-        material={materials.darkLaminate}
-        raycast={noopRaycast}
-      />
-      {/* Drip catch shelf + brushed metal grate */}
-      <mesh
-        position={[0, 0.615, 0.175]}
-        scale={[0.26, 0.022, 0.09]}
-        geometry={SHARED_BOX}
-        material={materials.darkSteel}
-        raycast={noopRaycast}
-      />
-      <mesh
-        position={[0, 0.629, 0.178]}
-        scale={[0.22, 0.006, 0.065]}
-        geometry={SHARED_BOX}
-        material={materials.brushedAluminum}
-        raycast={noopRaycast}
-      />
-      {/* Cold (blue-slate) & Hot (muted red) spigot paddles */}
-      <mesh
-        position={[-0.055, 0.81, 0.185]}
-        scale={[0.024, 0.048, 0.024]}
-        geometry={SHARED_BOX}
-        material={COOLER_COLD_TAP_MAT}
-        raycast={noopRaycast}
-      />
-      <mesh
-        position={[0.055, 0.81, 0.185]}
-        scale={[0.024, 0.048, 0.024]}
-        geometry={SHARED_BOX}
-        material={materials.fireRed}
-        raycast={noopRaycast}
-      />
-      {/* Side wall-mounted conical paper cup dispenser tube */}
-      <mesh
-        position={[0.195, 0.78, 0.02]}
-        scale={[0.036, 0.34, 0.036]}
-        geometry={SHARED_CYL_12}
-        material={materials.brushedAluminum}
-        raycast={noopRaycast}
-      />
-      <mesh
-        position={[0.195, 0.955, 0.02]}
-        scale={[0.04, 0.018, 0.04]}
-        geometry={SHARED_CYL_12}
-        material={materials.darkSteel}
-        raycast={noopRaycast}
-      />
-      {/* Bottle collar ring */}
-      <mesh
-        position={[0, 0.97, 0]}
-        geometry={COOLER_COLLAR_GEO}
-        material={materials.darkSteel}
-        raycast={noopRaycast}
-      />
-      {/* Inverted 5-gallon translucent polycarbonate water jug */}
-      <mesh
-        position={[0, 1.18, 0]}
-        scale={[0.132, 0.36, 0.132]}
-        geometry={SHARED_CYL_16}
-        material={materials.waterBottle}
-        raycast={noopRaycast}
-        castShadow
-      />
-      <mesh
-        position={[0, 1.385, 0]}
-        geometry={COOLER_NECK_GEO}
-        material={materials.waterBottle}
-        raycast={noopRaycast}
+      <OfficeModel
+        name="waterCooler"
+        materials={materials}
+        decorative
+        materialInstances={{
+          'Smoked dome acrylic': materials.waterBottle,
+          'Slate upholstery': COOLER_COLD_TAP_MAT,
+        }}
       />
       {/* Inner water level meniscus subtle volume */}
       <mesh
         position={[0, 1.11, 0]}
-        scale={[0.122, 0.21, 0.122]}
+        scale={[0.118, 0.2, 0.118]}
         geometry={SHARED_CYL_16}
         material={COOLER_WATER_MAT}
         raycast={noopRaycast}
