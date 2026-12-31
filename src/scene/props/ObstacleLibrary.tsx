@@ -80,63 +80,7 @@ export function TippedFilingCabinet({
       rotation={[0, rotationY, 0]}
     >
       <CuboidCollider args={[0.65, 0.29, 0.34]} position={[0, 0.29, 0]} />
-
-      {/* Main knocked-over 4-drawer cabinet carcass */}
-      <mesh
-        position={[0, 0.24, 0]}
-        scale={[1.26, 0.48, 0.56]}
-        geometry={SHARED_BOX}
-        material={materials.crtBeige}
-        castShadow
-        receiveShadow
-        raycast={noopRaycast}
-      />
-
-      {/* Four recessed drawer fronts along +Z face (two popped partway out) */}
-      {([-0.44, -0.15, 0.14, 0.43] as const).map((dx, i) => {
-        const pulledOut = i === 1 ? 0.16 : i === 2 ? 0.09 : 0.015;
-        return (
-          <group key={`drawer-${i}`} position={[dx, 0.24, 0.28 + pulledOut * 0.5]}>
-            <mesh
-              scale={[0.26, 0.41, 0.03 + pulledOut]}
-              geometry={SHARED_BOX}
-              material={i === 1 ? materials.darkSteel : materials.drywallAccent}
-              castShadow
-              raycast={noopRaycast}
-            />
-            {/* Brushed steel drawer pull & label frame */}
-            <mesh
-              position={[0, 0.04, pulledOut * 0.5 + 0.024]}
-              scale={[0.09, 0.024, 0.018]}
-              geometry={SHARED_BOX}
-              material={materials.brushedAluminum}
-              raycast={noopRaycast}
-            />
-          </group>
-        );
-      })}
-
-      {/* Spilled floor paper sheets & manila folder debris beside open drawer */}
-      {(
-        [
-          [-0.12, 0.008, 0.58, 0.32],
-          [0.08, 0.009, 0.66, -0.48],
-          [0.26, 0.008, 0.52, 0.85],
-          [-0.36, 0.008, 0.46, -0.22],
-          [0.44, 0.009, 0.48, 0.61],
-        ] as [number, number, number, number][]
-      ).map(([px, py, pz, rot], i) => (
-        <mesh
-          key={`sheet-${i}`}
-          position={[px, py, pz]}
-          rotation={[-Math.PI / 2, 0, rot]}
-          scale={[0.22, 0.29, 1]}
-          geometry={SHARED_PLANE}
-          material={i % 2 === 0 ? materials.paperWhite : materials.memoPaper}
-          receiveShadow
-          raycast={noopRaycast}
-        />
-      ))}
+      <OfficeModel name="tippedCabinet" materials={materials} decorative />
     </RigidBody>
   );
 }
@@ -149,7 +93,7 @@ export interface OverturnedDeskBarricadeProps {
 
 /**
  * Corporate oak-laminate workstation desk tipped onto its front apron, creating
- * a waist-to-chest sightline breaker and deliberate hallway chicane.
+ * a waist-to-chest sightline breaker and deliberate hallway chicane (V0.5 GLB).
  * Footprint ~1.48 x 0.86 x 0.78 m.
  */
 export function OverturnedDeskBarricade({
@@ -165,69 +109,14 @@ export function OverturnedDeskBarricade({
       rotation={[0, rotationY, 0]}
     >
       <CuboidCollider args={[0.75, 0.44, 0.4]} position={[0, 0.44, 0]} />
-
-      {/* Tipped oak laminate desktop slab angled slightly past vertical */}
-      <mesh
-        position={[0, 0.42, 0.16]}
-        rotation={[0.14, 0, 0]}
-        scale={[1.46, 0.78, 0.055]}
-        geometry={SHARED_BOX}
-        material={materials.woodVeneer}
-        castShadow
-        receiveShadow
-        raycast={noopRaycast}
-      />
-
-      {/* Steel modesty panel & under-desk drawer pedestal resting on floor */}
-      <mesh
-        position={[0.42, 0.24, -0.14]}
-        scale={[0.48, 0.46, 0.56]}
-        geometry={SHARED_BOX}
-        material={materials.darkSteel}
-        castShadow
-        receiveShadow
-        raycast={noopRaycast}
-      />
-      <mesh
-        position={[-0.18, 0.42, -0.02]}
-        rotation={[0.14, 0, 0]}
-        scale={[0.88, 0.44, 0.03]}
-        geometry={SHARED_BOX}
-        material={materials.darkLaminate}
-        castShadow
-        raycast={noopRaycast}
-      />
-
-      {/* Jutting tubular steel desk legs on the upturned side */}
-      {(
-        [
-          [-0.64, 0.14, -0.18],
-          [-0.64, 0.68, -0.12],
-          [0.64, 0.68, -0.12],
-        ] as Vec3[]
-      ).map(([lx, ly, lz], idx) => (
-        <mesh
-          key={`leg-${idx}`}
-          position={[lx, ly, lz]}
-          rotation={[Math.PI / 2 + 0.14, 0, 0]}
-          scale={[0.045, 0.68, 0.045]}
-          geometry={SHARED_BOX}
-          material={materials.darkSteel}
-          castShadow
-          raycast={noopRaycast}
-        />
-      ))}
-
-      {/* Spilled banker box jammed behind the overturned apron */}
-      <mesh
-        position={[-0.36, 0.15, -0.26]}
-        rotation={[0, 0.34, 0]}
-        scale={[0.42, 0.28, 0.34]}
-        geometry={SHARED_BOX}
-        material={materials.bankerBox}
-        castShadow
-        receiveShadow
-        raycast={noopRaycast}
+      <OfficeModel
+        name="overturnedDesk"
+        materials={materials}
+        decorative
+        materialInstances={{
+          'Warm gray laminate': materials.woodVeneer,
+          'Office putty': materials.bankerBox,
+        }}
       />
     </RigidBody>
   );
@@ -515,70 +404,14 @@ export function ToppledArchiveRack({
       rotation={[0, rotationY, 0]}
     >
       <CuboidCollider args={[0.8, 0.56, 0.48]} position={[0, 0.56, 0]} />
-
-      {/* Slotted steel rack frame tipped at ~62° resting against spilled boxes */}
-      <group position={[0, 0.36, 0]} rotation={[1.08, 0, 0]}>
-        {(
-          [
-            [-0.72, -0.22],
-            [0.72, -0.22],
-            [-0.72, 0.22],
-            [0.72, 0.22],
-          ] as [number, number][]
-        ).map(([px, pz], idx) => (
-          <mesh
-            key={`rack-post-${idx}`}
-            position={[px, 0, pz]}
-            scale={[0.04, 1.82, 0.04]}
-            geometry={SHARED_BOX}
-            material={materials.darkSteel}
-            castShadow
-            raycast={noopRaycast}
-          />
-        ))}
-        {[-0.7, -0.18, 0.34, 0.82].map((sy, idx) => (
-          <mesh
-            key={`rack-shelf-${idx}`}
-            position={[0, sy, 0]}
-            scale={[1.48, 0.032, 0.46]}
-            geometry={SHARED_BOX}
-            material={materials.brushedAluminum}
-            castShadow
-            receiveShadow
-            raycast={noopRaycast}
-          />
-        ))}
-      </group>
-
-      {/* Tumbled frost-dusted archive boxes underneath & beside the collapsed rack */}
-      <mesh
-        position={[-0.42, 0.15, 0.28]}
-        rotation={[0, 0.28, 0]}
-        scale={[0.42, 0.28, 0.36]}
-        geometry={SHARED_BOX}
-        material={materials.bankerBox}
-        castShadow
-        receiveShadow
-        raycast={noopRaycast}
-      />
-      <mesh
-        position={[0.38, 0.15, -0.22]}
-        rotation={[0.14, -0.42, 0.08]}
-        scale={[0.42, 0.28, 0.36]}
-        geometry={SHARED_BOX}
-        material={materials.bankerBox}
-        castShadow
-        receiveShadow
-        raycast={noopRaycast}
-      />
-      <mesh
-        position={[0.06, 0.14, 0.36]}
-        rotation={[0, -0.15, 0.22]}
-        scale={[0.38, 0.26, 0.34]}
-        geometry={SHARED_BOX}
-        material={materials.bankerBoxLid}
-        castShadow
-        raycast={noopRaycast}
+      <OfficeModel
+        name="toppledRack"
+        materials={materials}
+        decorative
+        materialInstances={{
+          'Warm gray laminate': materials.bankerBox,
+          'Office putty': materials.bankerBoxLid,
+        }}
       />
     </RigidBody>
   );

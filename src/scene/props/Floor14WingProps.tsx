@@ -17,6 +17,7 @@ import {
   SHARED_PLANE,
 } from '../../three/sharedPropAssets';
 import type { InteractableUserData } from '../FirstPersonController';
+import { OfficeModel } from './OfficeModels';
 
 // Immortal specialized fixture geometries shared across wing props
 const TOILET_PEDESTAL_GEO = new THREE.CylinderGeometry(0.16, 0.12, 0.42, 14);
@@ -1030,33 +1031,15 @@ export function Suite1408VaultInterior({
         ))}
       </group>
 
-      {/* SOUTH WALL: Industrial Cryo-Evaporator Chiller Unit (local z = +2.38) */}
+      {/* SOUTH WALL: Industrial Cryo-Evaporator Chiller Unit (Authored Blender 4.0.2 V0.5 GLB) */}
       <group position={[0, 0, 2.34]}>
-        <mesh
-          position={[0, 1.18, 0]}
-          scale={[2.3, 2.36, 0.68]}
-          geometry={SHARED_BOX}
-          material={materials.darkSteel}
-          castShadow
-          receiveShadow
+        <OfficeModel
+          name="cryoEvaporator"
+          rotation={[0, Math.PI, 0]}
+          materials={materials}
+          decorative
         />
-        {/* Frost-encrusted front coil bezel */}
-        <mesh
-          position={[0, 1.62, -0.355]}
-          scale={[1.98, 0.96, 0.04]}
-          geometry={SHARED_BOX}
-          material={vaultAssets.rimeShellMat}
-          raycast={noopRaycast}
-        />
-        {/* Evaporator blower shroud + spinning fan rotor */}
-        <mesh
-          position={[0, 1.62, -0.38]}
-          rotation={[Math.PI / 2, 0, 0]}
-          scale={[0.38, 0.04, 0.38]}
-          geometry={SHARED_CYL_16}
-          material={materials.darkLaminate}
-          raycast={noopRaycast}
-        />
+        {/* Spinning evaporator fan rotor mounted inside the GLB shroud */}
         <mesh
           ref={fanBladeRef}
           position={[0, 1.62, -0.405]}
@@ -1067,8 +1050,8 @@ export function Suite1408VaultInterior({
         />
         {/* Glacier-blue LED temperature readout strip (-18.4°C / 21°F) */}
         <mesh
-          position={[0.74, 0.92, -0.35]}
-          scale={[0.34, 0.1, 0.025]}
+          position={[0.74, 0.92, -0.365]}
+          scale={[0.34, 0.1, 0.02]}
           geometry={SHARED_BOX}
           material={SHARED_LED_CRYO_MAT}
           raycast={noopRaycast}
@@ -1078,36 +1061,12 @@ export function Suite1408VaultInterior({
         </RigidBody>
       </group>
 
-      {/* NORTH WALL (beside Vault Entry): Frosted Extension 406 Emergency Wall Phone */}
+      {/* NORTH WALL (beside Vault Entry): Frosted Extension 406 Emergency Wall Phone (V0.5 GLB) */}
       <group
         position={[1.15, 1.38, -2.62]}
         userData={{ interactable: phoneInteractable }}
       >
-        {/* Steel mounting backplate */}
-        <mesh scale={[0.22, 0.32, 0.075]} geometry={SHARED_BOX} material={materials.darkSteel} castShadow />
-        {/* Frost-encrusted upper shell & faceplate */}
-        <mesh
-          position={[0, 0.09, 0.042]}
-          scale={[0.18, 0.11, 0.018]}
-          geometry={SHARED_BOX}
-          material={vaultAssets.rimeShellMat}
-        />
-        {/* Hanging frosted handset receiver */}
-        <mesh
-          position={[-0.072, 0, 0.068]}
-          scale={[0.044, 0.21, 0.044]}
-          geometry={SHARED_BOX}
-          material={materials.darkLaminate}
-          castShadow
-        />
-        {/* Dim amber PBX off-hook fault LED */}
-        <mesh
-          position={[0.055, 0.02, 0.046]}
-          scale={[0.018, 0.018, 0.014]}
-          geometry={SHARED_BOX}
-          material={SHARED_LED_AMBER_BRIGHT_MAT}
-          raycast={noopRaycast}
-        />
+        <OfficeModel name="icedWallPhone" materials={materials} />
         {/* Expanded invisible pick box */}
         <mesh
           position={[0, 0, 0.06]}

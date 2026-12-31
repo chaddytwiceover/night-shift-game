@@ -6,6 +6,8 @@ import archiveCartUrl from '../../assets/models/NS_ArchiveCart_01.glb?url';
 import breakerPanelUrl from '../../assets/models/NS_BreakerPanel_01.glb?url';
 import cautionBarrierUrl from '../../assets/models/NS_CautionBarrier_01.glb?url';
 import coffeeMugUrl from '../../assets/models/NS_CoffeeMug_01.glb?url';
+import cryoEvaporatorUrl from '../../assets/models/NS_CryoEvaporator_01.glb?url';
+import cryoValveAssemblyUrl from '../../assets/models/NS_CryoValveAssembly_01.glb?url';
 import cubiclePanelUrl from '../../assets/models/NS_CubiclePanel_01.glb?url';
 import deskLampUrl from '../../assets/models/NS_DeskLamp_01.glb?url';
 import deskUrl from '../../assets/models/NS_Desk_02.glb?url';
@@ -18,20 +20,25 @@ import fileCabinetTallUrl from '../../assets/models/NS_FileCabinet_01.glb?url';
 import fileCabinetLowUrl from '../../assets/models/NS_FileCabinet_02.glb?url';
 import fireExtinguisherUrl from '../../assets/models/NS_FireExtinguisher_01.glb?url';
 import fluorescentFixtureUrl from '../../assets/models/NS_FluorescentFixture_01.glb?url';
+import icedWallPhoneUrl from '../../assets/models/NS_IcedWallPhone_01.glb?url';
 import keycardScannerUrl from '../../assets/models/NS_KeycardScanner_01.glb?url';
 import keyboardMouseUrl from '../../assets/models/NS_KeyboardMouse_01.glb?url';
 import monitorUrl from '../../assets/models/NS_Monitor_01.glb?url';
 import officeChairUrl from '../../assets/models/NS_OfficeChair_02.glb?url';
 import officePhoneUrl from '../../assets/models/NS_OfficePhone_01.glb?url';
+import overturnedDeskUrl from '../../assets/models/NS_OverturnedDesk_01.glb?url';
 import printerCopierUrl from '../../assets/models/NS_PrinterCopier_01.glb?url';
 import securityMonitorUrl from '../../assets/models/NS_SecurityMonitor_01.glb?url';
+import tippedCabinetUrl from '../../assets/models/NS_TippedCabinet_01.glb?url';
+import toppledRackUrl from '../../assets/models/NS_ToppledRack_01.glb?url';
 import wallClockUrl from '../../assets/models/NS_WallClock_01.glb?url';
 import waterCoolerUrl from '../../assets/models/NS_WaterCooler_01.glb?url';
 import type { MaterialLibrary } from '../../three/materials';
 import { noopRaycast } from '../../three/sharedPropAssets';
 
 /**
- * Authored NIGHT SHIFT meshes (V0.1 Office Essentials, V0.3 Security Equipment, V0.4 Immersion & Obstacles):
+ * Authored NIGHT SHIFT meshes (V0.1 Office Essentials, V0.3 Security Equipment,
+ * V0.4 Immersion & Obstacles, V0.5 Suite 1408 Cryo & Horror):
  * metres, front facing +Z, canonical material slot names bound to `MaterialLibrary.glbSlotMaterials`.
  */
 const MODEL_URLS = {
@@ -63,6 +70,13 @@ const MODEL_URLS = {
   cautionBarrier: cautionBarrierUrl,
   wallClock: wallClockUrl,
   coffeeMug: coffeeMugUrl,
+  // V0.5 Suite 1408 Cryo & Horror Obstacles
+  tippedCabinet: tippedCabinetUrl,
+  overturnedDesk: overturnedDeskUrl,
+  toppledRack: toppledRackUrl,
+  cryoEvaporator: cryoEvaporatorUrl,
+  icedWallPhone: icedWallPhoneUrl,
+  cryoValveAssembly: cryoValveAssemblyUrl,
 } as const;
 
 export type OfficeModelName = keyof typeof MODEL_URLS;

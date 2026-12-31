@@ -223,33 +223,8 @@ export function CryoChillerMasterValve({
 
   return (
     <group position={position} rotation={rotation}>
-      {/* Heavy flanged manifold housing plate */}
-      <mesh
-        position={[0, 0, 0.025]}
-        scale={[0.42, 0.56, 0.05]}
-        geometry={SHARED_BOX}
-        material={materials.darkSteel}
-        castShadow
-        raycast={noopRaycast}
-      />
-      {/* Vertical insulated glycol feed pipe passing behind valve */}
-      <mesh
-        position={[0, 0, 0.05]}
-        scale={[0.055, 1.35, 0.055]}
-        geometry={SHARED_CYL_12}
-        material={materials.brushedAluminum}
-        castShadow
-        raycast={noopRaycast}
-      />
-      {/* Valve spindle hub */}
-      <mesh
-        position={[0, 0.02, 0.12]}
-        rotation={[Math.PI / 2, 0, 0]}
-        scale={[0.036, 0.12, 0.036]}
-        geometry={SHARED_CYL_12}
-        material={materials.darkSteel}
-        raycast={noopRaycast}
-      />
+      {/* Authored Blender 4.0.2 V0.5 bolted glycol manifold, hoarfrost pipe & pressure gauge */}
+      <OfficeModel name="cryoValveAssembly" materials={materials} decorative />
       {/* Rotating industrial handwheel (crimson valve iron) */}
       <group ref={wheelRef} position={[0, 0.02, 0.18]}>
         <mesh

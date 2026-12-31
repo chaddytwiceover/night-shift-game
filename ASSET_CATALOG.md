@@ -104,6 +104,19 @@ Generated deterministically via [`tools/blender/nightshift_v04_immersion.py`](to
 | `WallClock` | `NS_WallClock_01.glb` | Back-center (`776` tris, `31.5 KB`) | Circular UV `clockFace` dial + 3D hands frozen near 02:14 | **Implemented** |
 | `CoffeeMug` | `NS_CoffeeMug_01.glb` | Bottom-center (`936` tris, `34.1 KB`) | Lathe-turned ceramic body, dark coffee meniscus & coaster | **Implemented** |
 
+### V0.5 — Suite 1408 Cryo & Horror Obstacles Pack (6 Blender 4.0.2 `.glb` Models)
+
+Generated deterministically via [`tools/blender/nightshift_v05_cryo_horror.py`](tools/blender/nightshift_v05_cryo_horror.py) activating the canonical `Hoarfrost rime` shader slot (`hoarfrostBump` + low-roughness flashlight glint).
+
+| Component | Authored Model | Pivot & Budget | Dynamic / Runtime Integration | Status |
+| :--- | :--- | :--- | :--- | :--- |
+| `TippedFilingCabinet` | `NS_TippedCabinet_01.glb` | Bottom-center (`1,540` tris, `63.0 KB`) | Pulled drawers, steel rails, handles & spilled floor sheets | **Implemented** |
+| `OverturnedDeskBarricade` | `NS_OverturnedDesk_01.glb` | Bottom-center (`1,236` tris, `51.6 KB`) | `woodVeneer` slab + `bankerBox` + tubular legs & glides | **Implemented** |
+| `ToppledArchiveRack` | `NS_ToppledRack_01.glb` | Bottom-center (`1,728` tris, `63.3 KB`) | Tilted Suite 1408 shelving with `Hoarfrost rime` shelf caps | **Implemented** |
+| `Suite1408VaultInterior` (Evaporator) | `NS_CryoEvaporator_01.glb` | Bottom-center (`2,312` tris, `94.4 KB`) | Louvered housing, frost coils + R3F spinning fan rotor & LED | **Implemented** |
+| `Suite1408VaultInterior` (Ext. 406) | `NS_IcedWallPhone_01.glb` | Back-center (`2,580` tris, `96.2 KB`) | Armored wall phone under `Hoarfrost rime` ice cap + `[E]` call | **Implemented** |
+| `CryoChillerMasterValve` | `NS_CryoValveAssembly_01.glb` | Back-center (`1,000` tris, `43.7 KB`) | Bolted frost manifold + gauge paired with R3F rotating wheel | **Implemented** |
+
 ### Character Asset — Marcus Hale (`#407`) (Rigged Blender 4.0.2 `.glb`)
 
 Generated deterministically via [`tools/blender/build_marcus_hale.py`](tools/blender/build_marcus_hale.py) and inspectable in-app from the **Marcus Hale (#407) Character Sheet** (accessible from the Title Screen and Pause Menu).

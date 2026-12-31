@@ -1,0 +1,126 @@
+{
+  "pack": "V0.5 Suite 1408 Cryo & Horror Obstacles",
+  "assets": [
+    {
+      "name": "NS_TippedCabinet_01",
+      "glb": "NS_TippedCabinet_01.glb",
+      "bytes": 64496,
+      "triangles": 1540,
+      "pivot": "bottom-center",
+      "dimensions_m": [
+        1.2632,
+        0.48,
+        1.1194
+      ],
+      "materials": [
+        "Aged CRT beige",
+        "Brushed steel",
+        "Office putty",
+        "Hammered enamel steel",
+        "Warm gray laminate"
+      ]
+    },
+    {
+      "name": "NS_OverturnedDesk_01",
+      "glb": "NS_OverturnedDesk_01.glb",
+      "bytes": 52828,
+      "triangles": 1236,
+      "pivot": "bottom-center",
+      "dimensions_m": [
+        1.465,
+        0.8099,
+        0.7736
+      ],
+      "materials": [
+        "Warm gray laminate",
+        "Charcoal polymer",
+        "Hammered enamel steel",
+        "Brushed steel",
+        "Powder coated steel",
+        "Rubber",
+        "Office putty"
+      ]
+    },
+    {
+      "name": "NS_ToppledRack_01",
+      "glb": "NS_ToppledRack_01.glb",
+      "bytes": 64824,
+      "triangles": 1728,
+      "pivot": "bottom-center",
+      "dimensions_m": [
+        1.482,
+        1.3176,
+        1.8384
+      ],
+      "materials": [
+        "Hammered enamel steel",
+        "Brushed steel",
+        "Hoarfrost rime",
+        "Office putty",
+        "Warm gray laminate"
+      ]
+    },
+    {
+      "name": "NS_CryoEvaporator_01",
+      "glb": "NS_CryoEvaporator_01.glb",
+      "bytes": 96660,
+      "triangles": 2312,
+      "pivot": "bottom-center",
+      "dimensions_m": [
+        2.6241,
+        2.4,
+        0.7819
+      ],
+      "materials": [
+        "Rubber",
+        "Hammered enamel steel",
+        "Powder coated steel",
+        "Charcoal polymer",
+        "Hoarfrost rime",
+        "Brushed steel",
+        "Safety crimson paint"
+      ]
+    },
+    {
+      "name": "NS_IcedWallPhone_01",
+      "glb": "NS_IcedWallPhone_01.glb",
+      "bytes": 98536,
+      "triangles": 2580,
+      "pivot": "back-center",
+      "dimensions_m": [
+        0.236,
+        0.414,
+        0.113
+      ],
+      "materials": [
+        "Hammered enamel steel",
+        "Hoarfrost rime",
+        "Brushed steel",
+        "Charcoal polymer",
+        "Rubber",
+        "LED indicator amber"
+      ]
+    },
+    {
+      "name": "NS_CryoValveAssembly_01",
+      "glb": "NS_CryoValveAssembly_01.glb",
+      "bytes": 44756,
+      "triangles": 1000,
+      "pivot": "back-center",
+      "dimensions_m": [
+        0.44,
+        1.38,
+        0.219
+      ],
+      "materials": [
+        "Hammered enamel steel",
+        "Brushed steel",
+        "Hazard yellow stripe",
+        "Hoarfrost rime",
+        "Charcoal polymer",
+        "Office putty",
+        "Safety crimson paint"
+      ]
+    }
+  ]
+}
