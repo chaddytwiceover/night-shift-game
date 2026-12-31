@@ -253,8 +253,9 @@ export function HallwayEmergencySystem({
     const camZ = state.camera.position.z;
 
     // 1. Brownouts only start in the East Wing and only when the shared scare pacing allows one
-    const act = useGameStore.getState().world.story.act;
-    if (!st.brownoutActive && camX > 1.8 && camZ < 5.5 && tryStartScare('brownout', act)) {
+    const { act, kellermanSuspicion } = useGameStore.getState().world.story;
+    if (!st.brownoutActive && camX > 1.8 && camZ < 5.5 && tryStartScare('brownout', act, kellermanSuspicion)) {
+
       if (!st.hasTriggeredCorridorEntrySurge && camX > 5.4 && camZ < 1.1) {
         st.hasTriggeredCorridorEntrySurge = true;
         startBrownout(

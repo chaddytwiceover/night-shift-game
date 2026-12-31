@@ -58,13 +58,32 @@ export interface WorldDoorsState {
 
 export type StoryAct = 1 | 2 | 3;
 
-export type StoryEndingId = 'expose-coverup' | 'obey-kellerman';
+export type StoryEndingId = 'expose-coverup' | 'obey-kellerman' | 'permanent-night-staff';
+
+export type KellermanDisposition = 'routine' | 'guarded' | 'hostile';
 
 export type PatrolCheckpointId = 'cp-reception' | 'cp-open-office' | 'cp-conference';
 
 export type VoicemailId = 'vm-408-distress' | 'vm-404-containment' | 'vm-406-final';
 
-export type ClueId = 'clue-chiller-log' | 'clue-locker-407' | 'clue-vault-clipboard';
+export type ClueId =
+  | 'clue-chiller-log'
+  | 'clue-locker-407'
+  | 'clue-vault-clipboard'
+  | 'clue-copier-spool'
+  | 'clue-conference-binder'
+  | 'clue-vance-note';
+
+export type ClockBeatId = 'beat-0214-entry' | 'beat-0217-latch' | 'beat-0223-ring';
+
+export interface LoggedAnomalyRecord {
+  id: string;
+  title: string;
+  zone: ZoneId;
+  timestamp: string;
+  detail: string;
+  filedAtTerminal: boolean;
+}
 
 export interface PbxVoicemailRecord {
   id: VoicemailId;
@@ -99,6 +118,16 @@ export interface StoryProgressState {
   endingReached: StoryEndingId | null;
   /** The one-time corridor encounter has already played this shift */
   corridorEncounterSeen: boolean;
+  /** Supervisor H. Kellerman suspicion meter (0..100), driving atmospheric & dialogue shifts */
+  kellermanSuspicion: number;
+  /** Distinct evidence/anomaly topics raised on Channel 04 */
+  reportedTopics: string[];
+  /** Environmental & apparition anomalies witnessed on Floor 14 */
+  loggedAnomalies: LoggedAnomalyRecord[];
+  /** Signature historical timestamp beats already triggered this shift */
+  triggeredClockBeats: ClockBeatId[];
+  /** True when Elevator Car 14-B has arrived uncalled in Act III for Ending C */
+  uncalledElevatorActive: boolean;
   timeline: StoryTimelineEntry[];
 }
 
@@ -167,7 +196,15 @@ export interface PerfMetrics {
   rendererName: string;
 }
 
-export type GameMode = 'title' | 'playing' | 'paused' | 'inspecting' | 'radio' | 'log' | 'ending';
+export type GameMode =
+  | 'title'
+  | 'playing'
+  | 'paused'
+  | 'inspecting'
+  | 'radio'
+  | 'log'
+  | 'terminal'
+  | 'ending';
 
 export interface RadioLogEntry {
   id: string;

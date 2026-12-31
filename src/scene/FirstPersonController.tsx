@@ -229,6 +229,12 @@ export function FirstPersonController({ isSoftwareGl }: FirstPersonControllerPro
         return;
       }
 
+      if (state.mode === 'terminal' && event.code === 'Escape') {
+        event.preventDefault();
+        state.closeTerminal();
+        return;
+      }
+
       if (state.mode === 'radio' && event.code === 'Escape') {
         event.preventDefault();
         state.closeRadio();

@@ -133,6 +133,7 @@ export function SecuritySliceEnvironment({ isSoftwareGl }: SecuritySliceEnvironm
   const toggleUtilityDoor = useGameStore((s) => s.toggleUtilityDoor);
   const openMemo = useGameStore((s) => s.openMemo);
   const openRadio = useGameStore((s) => s.openRadio);
+  const openTerminal = useGameStore((s) => s.openTerminal);
   const triggerPaAnnouncement = useGameStore((s) => s.triggerPaAnnouncement);
   const setStatusBanner = useGameStore((s) => s.setStatusBanner);
   const recordAnomalyObservation = useGameStore((s) => s.recordAnomalyObservation);
@@ -144,36 +145,9 @@ export function SecuritySliceEnvironment({ isSoftwareGl }: SecuritySliceEnvironm
 
   const handleInspectTerminal = useMemo(
     () => () => {
-      if (canPurgeCompliance) {
-        executeCompliancePurge();
-        return;
-      }
-      audioEngine.playSwitchToggle(true);
-      const cpCount = story.patrolCheckpoints.length;
-      const vmCount = story.heardVoicemails.length;
-      if (story.endingReached) {
-        setStatusBanner(
-          story.endingReached === 'expose-coverup'
-            ? 'Meridian SEC-OS — External OSHA audit packet transmitted. Floor 14 containment logs locked as evidence.'
-            : 'Meridian SEC-OS — Directive 02-19 compliance archive sealed. All Floor 14 incident logs purged.',
-        );
-      } else {
-        setStatusBanner(
-          `Meridian SEC-OS v2.1 · Act ${story.act} — Patrols ${cpCount}/3 · Aux Bus ${story.auxBreakerRestored ? 'ONLINE' : 'TRIPPED'} · Logs ${readMemos.length}/6 · PBX ${vmCount}/3. Press J for Shift Log.`,
-        );
-      }
+      openTerminal();
     },
-    [
-      canPurgeCompliance,
-      executeCompliancePurge,
-      readMemos.length,
-      setStatusBanner,
-      story.act,
-      story.auxBreakerRestored,
-      story.endingReached,
-      story.heardVoicemails.length,
-      story.patrolCheckpoints.length,
-    ],
+    [openTerminal],
   );
 
   const handleCheckExtensionPhone = useMemo(
@@ -606,8 +580,8 @@ export function SecuritySliceEnvironment({ isSoftwareGl }: SecuritySliceEnvironm
         }
         terminalActionText={
           canPurgeCompliance
-            ? 'Purge Incident Logs & Obey Kellerman'
-            : 'Check SEC-OS Shift Telemetry'
+            ? 'Open SEC-OS Terminal (Directive 02-19 Active)'
+            : 'Open SEC-OS Terminal'
         }
         onInspectTerminal={handleInspectTerminal}
       />

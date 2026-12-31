@@ -8,6 +8,9 @@ import { audioEngine, type ProgressiveVoiceStreamSession } from '../services/aud
 import { storageService } from '../services/storage';
 import {
   CHILLER_LOG_MEMO,
+  CONFERENCE_BINDER_MEMO,
+  COPIER_SPOOL_MEMO,
+  VANCE_RESTROOM_NOTE_MEMO,
   countCoreEvidence,
   DEFAULT_STORY_PROGRESS,
   getVoicemailById,
@@ -22,7 +25,10 @@ import {
 } from '../story/storyData';
 import type {
   ActiveSubtitle,
+  ClockBeatId,
   ClueId,
+  LoggedAnomalyRecord,
+  StoryEndingId,
   GameMode,
   InteractablePrompt,
   MemoDocument,
@@ -49,11 +55,16 @@ import { RESUME_QUIET_SECONDS, resetScareDirector } from '../scene/anomalies/sca
 export {
   ALL_STORY_MEMOS,
   CHILLER_LOG_MEMO,
+  CONFERENCE_BINDER_MEMO,
+  COPIER_SPOOL_MEMO,
+  VANCE_RESTROOM_NOTE_MEMO,
   HALE_DOSSIER_MEMO,
   HANDOVER_MEMO,
   PATROL_CHECKPOINTS,
   PAYROLL_AUDIT_MEMO,
   PBX_VOICEMAILS,
+  PERSONNEL_DOSSIERS,
+  STORY_CLUES_CATALOG,
   RECEPTION_LOG_MEMO,
   VAULT_CLIPBOARD_MEMO,
 } from '../story/storyData';
@@ -94,6 +105,9 @@ function cloneDefaultStory(): StoryProgressState {
     patrolCheckpoints: [],
     heardVoicemails: [],
     inspectedClues: [],
+    reportedTopics: [],
+    loggedAnomalies: [],
+    triggeredClockBeats: [],
     timeline: DEFAULT_STORY_PROGRESS.timeline.map((entry) => ({ ...entry })),
   };
 }
@@ -172,6 +186,7 @@ interface GameStore {
   mode: GameMode;
   pointerLocked: boolean;
   hasSavedShift: boolean;
+  unlockedEndings: StoryEndingId[];
   lastSavedAt: number | null;
   statusBanner: string | null;
   shiftMinutes: number;
@@ -207,6 +222,11 @@ interface GameStore {
   openMemo: (memo: MemoDocument) => void;
   closeMemo: () => void;
   openShiftLog: () => void;
+  openTerminal: () => void;
+  closeTerminal: () => void;
+  fileAnomalyAtTerminal: (anomalyId: string) => void;
+  triggerClockBeat: (beat: ClockBeatId) => void;
+  triggerPermanentNightStaffEnding: (reason: 'shift-end' | 'uncalled-elevator') => void;
   closeShiftLog: () => void;
   openRadio: () => void;
   closeRadio: () => void;
@@ -217,7 +237,7 @@ interface GameStore {
   scanPatrolCheckpoint: (id: PatrolCheckpointId) => void;
   restoreAuxBreaker: () => void;
   playPbxVoicemail: (id: VoicemailId) => void;
-  inspectStoryClue: (id: ClueId, summary: string) => void;
+  inspectStoryClue: (id: ClueId, summary: string, memo?: MemoDocument) => void;
   shutdownCryoChiller: () => void;
   uploadCoverUpEvidence: () => void;
   departElevatorEscape: () => void;
@@ -225,7 +245,7 @@ interface GameStore {
   continueAfterEnding: () => void;
   setActivePrompt: (prompt: InteractablePrompt | null) => void;
   setStatusBanner: (message: string | null) => void;
-  recordAnomalyObservation: (note: string) => void;
+  recordAnomalyObservation: (note: string, title?: string) => void;
   markCorridorEncounterSeen: () => void;
   updatePlayerTelemetry: (
     position: [number, number, number],
@@ -322,6 +342,11 @@ function advanceStoryActIfReady(
     get().setStatusBanner(
       'ACT II · The Payroll Ghost — Maintenance Wing 14-M unlocked (Press J for Shift Log)',
     );
+    window.setTimeout(() => {
+      if (useGameStore.getState().mode === 'playing') {
+        useGameStore.getState().triggerClockBeat('beat-0214-entry');
+      }
+    }, 4500);
     return true;
   }
 
@@ -348,6 +373,7 @@ function advanceStoryActIfReady(
         story: {
           ...s.world.story,
           act: 3,
+          uncalledElevatorActive: true,
           kellermanAlertUnread: true,
           kellermanAlertNote: 'Priority Override · Kellerman locked down Floor 14 (Press R)',
           timeline: appendTimeline(
@@ -523,6 +549,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
   mode: 'title',
   pointerLocked: false,
   hasSavedShift: false,
+  unlockedEndings: [],
   lastSavedAt: null,
   statusBanner: null,
   shiftMinutes: 0,
@@ -566,9 +593,10 @@ export const useGameStore = create<GameStore>((set, get) => ({
   recentAnomaly: null,
 
   hydrateFromStorage: async () => {
-    const [savedSettings, savedShift] = await Promise.all([
+    const [savedSettings, savedShift, unlockedEndings] = await Promise.all([
       storageService.loadSettings(),
       storageService.loadShiftSave(),
+      storageService.loadUnlockedEndings(),
     ]);
 
     const mergedSettings: PlayerSettings = {
@@ -582,6 +610,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
       initialized: true,
       settings: mergedSettings,
       hasSavedShift: Boolean(savedShift),
+      unlockedEndings,
       lastSavedAt: savedShift?.savedAt ?? null,
     });
   },
@@ -683,6 +712,14 @@ export const useGameStore = create<GameStore>((set, get) => ({
       patrolCheckpoints: [...(snapshot.world.story?.patrolCheckpoints ?? [])],
       heardVoicemails: [...(snapshot.world.story?.heardVoicemails ?? [])],
       inspectedClues: [...(snapshot.world.story?.inspectedClues ?? [])],
+      reportedTopics: [...(snapshot.world.story?.reportedTopics ?? [])],
+      loggedAnomalies: (snapshot.world.story?.loggedAnomalies ?? []).map((a) => ({ ...a })),
+      triggeredClockBeats: [...(snapshot.world.story?.triggeredClockBeats ?? [])],
+      kellermanSuspicion:
+        typeof snapshot.world.story?.kellermanSuspicion === 'number'
+          ? snapshot.world.story.kellermanSuspicion
+          : 0,
+      uncalledElevatorActive: Boolean(snapshot.world.story?.uncalledElevatorActive),
       timeline:
         snapshot.world.story?.timeline && snapshot.world.story.timeline.length > 0
           ? snapshot.world.story.timeline.map((e) => ({ ...e }))
@@ -748,6 +785,9 @@ export const useGameStore = create<GameStore>((set, get) => ({
           patrolCheckpoints: [...world.story.patrolCheckpoints],
           heardVoicemails: [...world.story.heardVoicemails],
           inspectedClues: [...world.story.inspectedClues],
+          reportedTopics: [...world.story.reportedTopics],
+          loggedAnomalies: world.story.loggedAnomalies.map((a) => ({ ...a })),
+          triggeredClockBeats: [...world.story.triggeredClockBeats],
           timeline: world.story.timeline.map((e) => ({ ...e })),
         },
       },
@@ -946,6 +986,143 @@ export const useGameStore = create<GameStore>((set, get) => ({
     });
   },
 
+  openTerminal: () => {
+    audioEngine.unlockAndStart(get().settings.masterVolume);
+    audioEngine.playSwitchToggle(true);
+    if (document.pointerLockElement) {
+      document.exitPointerLock();
+    }
+    set({
+      mode: 'terminal',
+      pointerLocked: false,
+      activePrompt: null,
+    });
+  },
+
+  closeTerminal: () => {
+    audioEngine.playSwitchToggle(false);
+    set({
+      mode: 'playing',
+    });
+  },
+
+  fileAnomalyAtTerminal: (anomalyId) => {
+    const state = get();
+    const target = state.world.story.loggedAnomalies.find((a) => a.id === anomalyId);
+    if (!target || target.filedAtTerminal) return;
+
+    audioEngine.unlockAndStart(state.settings.masterVolume);
+    audioEngine.playPrinterCheck();
+    const clockText = formatShiftClock(state.shiftMinutes);
+    const raisesSuspicion = /407|hale|frost|cold|figure|shadow|watcher|elevator|ring/i.test(
+      `${target.title} ${target.detail}`,
+    );
+    const nextSuspicion = Math.min(
+      100,
+      state.world.story.kellermanSuspicion + (raisesSuspicion ? 6 : 2),
+    );
+
+    set((s) => ({
+      world: {
+        ...s.world,
+        story: {
+          ...s.world.story,
+          kellermanSuspicion: nextSuspicion,
+          loggedAnomalies: s.world.story.loggedAnomalies.map((a) =>
+            a.id === anomalyId ? { ...a, filedAtTerminal: true } : a,
+          ),
+          timeline: appendTimeline(
+            s.world.story,
+            `Filed SEC-OS incident report: ${target.title} (${formatZoneLabel(target.zone)}).`,
+            clockText,
+          ),
+        },
+      },
+    }));
+    get().setStatusBanner(`SEC-OS Incident Filed — ${target.title}`);
+  },
+
+  triggerClockBeat: (beat) => {
+    const state = get();
+    if (state.world.story.endingReached) return;
+    if (state.world.story.triggeredClockBeats.includes(beat)) return;
+
+    const clockText = formatShiftClock(state.shiftMinutes);
+    let timelineText = '';
+    let bannerText = '';
+
+    if (beat === 'beat-0214-entry') {
+      audioEngine.playShadowDreadSting(0.55, 0);
+      timelineText =
+        '02:14 AM echo — A sudden sub-zero draft swept Floor 14, matching the exact minute M. Hale (#407) signed into Suite 1408.';
+      bannerText = '02:14 AM — A sudden freezing draft sweeps across Floor 14…';
+    } else if (beat === 'beat-0217-latch') {
+      audioEngine.playDoorLocked();
+      timelineText =
+        '02:17 AM echo — A heavy magnetic latch thud echoed from the West Containment Wing, matching the vault lockout timestamp.';
+      bannerText = '02:17 AM — Distant heavy magnetic latch echoes from Wing 14-M…';
+    } else if (beat === 'beat-0223-ring') {
+      audioEngine.playPbxVoicemailCue('distress');
+      timelineText =
+        '02:23 AM echo — Security Desk Extension 408 chimed on its own from Suite 1408’s internal line.';
+      bannerText = '02:23 AM — Extension 408 is ringing inside Security Office 14-A…';
+    }
+
+    set((s) => ({
+      world: {
+        ...s.world,
+        story: {
+          ...s.world.story,
+          triggeredClockBeats: [...s.world.story.triggeredClockBeats, beat],
+          timeline: timelineText
+            ? appendTimeline(s.world.story, timelineText, clockText)
+            : s.world.story.timeline,
+        },
+      },
+    }));
+
+    if (bannerText) {
+      get().setStatusBanner(bannerText);
+    }
+  },
+
+  triggerPermanentNightStaffEnding: (reason) => {
+    const state = get();
+    if (state.world.story.endingReached) return;
+
+    clearVoicemailTimers();
+    audioEngine.playElevatorChime();
+    audioEngine.playShadowDreadSting(0.75, 0);
+    if (document.pointerLockElement) {
+      document.exitPointerLock();
+    }
+
+    const clockText = '06:01 AM';
+    const timelineEntry =
+      reason === 'uncalled-elevator'
+        ? 'Stepped toward uncalled Elevator Car 14-B at the end of the shift. Badge #408 appended to Floor 14 Permanent Night Staff.'
+        : 'Shift clock reached 06:00 AM under containment lockout without resolution. Badge #408 appended to Floor 14 Permanent Night Staff.';
+
+    void storageService.saveUnlockedEnding('permanent-night-staff').then((unlockedEndings) => {
+      set({ unlockedEndings });
+    });
+
+    set((s) => ({
+      mode: 'ending',
+      pointerLocked: false,
+      activePrompt: null,
+      activeSubtitle: null,
+      world: {
+        ...s.world,
+        story: {
+          ...s.world.story,
+          endingReached: 'permanent-night-staff',
+          timeline: appendTimeline(s.world.story, timelineEntry, clockText, 3),
+        },
+      },
+    }));
+  },
+
   openRadio: () => {
     audioEngine.unlockAndStart(get().settings.masterVolume);
     audioEngine.playRadioSquelch(true);
@@ -1116,7 +1293,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
     }
   },
 
-  inspectStoryClue: (id, summary) => {
+  inspectStoryClue: (id, summary, memo) => {
     const state = get();
     const clockText = formatShiftClock(state.shiftMinutes);
     const already = state.world.story.inspectedClues.includes(id);
@@ -1132,8 +1309,13 @@ export const useGameStore = create<GameStore>((set, get) => ({
         },
       }));
     }
+    if (memo) {
+      get().openMemo(memo);
+      return;
+    }
     get().setStatusBanner(summary);
   },
+
 
   shutdownCryoChiller: () => {
     const state = get();
@@ -1255,6 +1437,9 @@ export const useGameStore = create<GameStore>((set, get) => ({
       document.exitPointerLock();
     }
     const clockText = '05:54 AM';
+    void storageService.saveUnlockedEnding('expose-coverup').then((unlockedEndings) => {
+      set({ unlockedEndings });
+    });
     set((s) => ({
       mode: 'ending',
       pointerLocked: false,
@@ -1338,6 +1523,9 @@ export const useGameStore = create<GameStore>((set, get) => ({
       document.exitPointerLock();
     }
     const clockText = '06:00 AM';
+    void storageService.saveUnlockedEnding('obey-kellerman').then((unlockedEndings) => {
+      set({ unlockedEndings });
+    });
     set((s) => ({
       mode: 'ending',
       pointerLocked: false,
@@ -1427,10 +1615,50 @@ export const useGameStore = create<GameStore>((set, get) => ({
     audioEngine.unlockAndStart(state.settings.masterVolume);
     audioEngine.playRadioSquelch(true);
 
+    // Update Kellerman suspicion based on whether Officer #408 presses restricted topics or keeps it routine
+    const evidenceMatch = trimmed.match(
+      /407|hale|1408|payroll|escrow|chiller|vault|dossier|tape|register|mercer|alvarez|sato|binder|copier|spool|vance|directive/i,
+    );
+    const anomalyMatch = trimmed.match(/anomaly|shadow|figure|freez|frost|breath|cold|elevator|ring/i);
+    const routineMatch = trimmed.match(/all clear|quiet|routine|copy|patrol|comply|purge|latched/i);
+    const topicKey = evidenceMatch
+      ? evidenceMatch[0].toLowerCase()
+      : anomalyMatch
+        ? anomalyMatch[0].toLowerCase()
+        : null;
+    const isRepeatTopic = Boolean(topicKey && state.world.story.reportedTopics.includes(topicKey));
+    const suspicionDelta = evidenceMatch
+      ? isRepeatTopic
+        ? 8
+        : 16
+      : anomalyMatch
+        ? isRepeatTopic
+          ? 4
+          : 9
+        : routineMatch
+          ? -4
+          : 0;
+    const nextSuspicion = Math.max(
+      0,
+      Math.min(100, state.world.story.kellermanSuspicion + suspicionDelta),
+    );
+    const nextTopics =
+      topicKey && !state.world.story.reportedTopics.includes(topicKey)
+        ? [...state.world.story.reportedTopics, topicKey]
+        : state.world.story.reportedTopics;
+
     set((s) => ({
       radioLoading: true,
       radioError: null,
       radioLog: [...s.radioLog, officerEntry].slice(-12),
+      world: {
+        ...s.world,
+        story: {
+          ...s.world.story,
+          kellermanSuspicion: nextSuspicion,
+          reportedTopics: nextTopics,
+        },
+      },
     }));
 
     const entryId = `rx-${Date.now()}`;
@@ -1455,6 +1683,10 @@ export const useGameStore = create<GameStore>((set, get) => ({
           payrollAuditRead: state.world.readMemos.includes(PAYROLL_AUDIT_MEMO.id),
           chillerLogRead: state.world.readMemos.includes(CHILLER_LOG_MEMO.id),
           vaultClipboardRead: state.world.readMemos.includes(VAULT_CLIPBOARD_MEMO.id),
+          copierSpoolRead: state.world.readMemos.includes(COPIER_SPOOL_MEMO.id),
+          conferenceBinderRead: state.world.readMemos.includes(CONFERENCE_BINDER_MEMO.id),
+          vanceNoteRead: state.world.readMemos.includes(VANCE_RESTROOM_NOTE_MEMO.id),
+          kellermanSuspicion: nextSuspicion,
           storyAct: state.world.story.act,
           patrolCount: state.world.story.patrolCheckpoints.length,
           auxBreakerRestored: state.world.story.auxBreakerRestored,
@@ -1567,6 +1799,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
           haleDossierRead: state.world.readMemos.includes(HALE_DOSSIER_MEMO.id),
           chillerShutdown: state.world.story.chillerShutdown,
           evidenceUploaded: state.world.story.evidenceUploaded,
+          kellermanSuspicion: state.world.story.kellermanSuspicion,
           ambientTempF: Math.round(hallwayAnomalySignal.ambientTempF),
         }),
       });
@@ -1667,8 +1900,43 @@ export const useGameStore = create<GameStore>((set, get) => ({
     }
   },
 
-  recordAnomalyObservation: (note) => {
-    set({ recentAnomaly: note });
+  recordAnomalyObservation: (note, title) => {
+    const state = get();
+    const trimmed = note.trim();
+    const inferredTitle =
+      title ??
+      (/407|overcoat|figure|eyes|officer/i.test(trimmed)
+        ? 'Apparition Sighting (#407)'
+        : /frost|cold|freez|breath|vapor/i.test(trimmed)
+          ? 'Sub-Zero Thermal Anomaly'
+          : /brownout|flicker|ballast|strobe/i.test(trimmed)
+            ? 'Electrical Surge / Blackout'
+            : 'Unexplained Floor 14 Anomaly');
+    const alreadyLogged = state.world.story.loggedAnomalies.some(
+      (entry) => entry.detail === trimmed,
+    );
+    if (alreadyLogged || !trimmed) {
+      set({ recentAnomaly: note });
+      return;
+    }
+    const record: LoggedAnomalyRecord = {
+      id: `anom-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      title: inferredTitle,
+      zone: state.player.currentZone,
+      timestamp: formatShiftClock(state.shiftMinutes),
+      detail: trimmed,
+      filedAtTerminal: false,
+    };
+    set((s) => ({
+      recentAnomaly: note,
+      world: {
+        ...s.world,
+        story: {
+          ...s.world.story,
+          loggedAnomalies: [...s.world.story.loggedAnomalies, record].slice(-12),
+        },
+      },
+    }));
   },
 
   markCorridorEncounterSeen: () => {
@@ -1728,6 +1996,21 @@ export const useGameStore = create<GameStore>((set, get) => ({
         currentSurface: surface,
       },
     });
+
+    if (p.currentZone !== zone && !state.world.story.endingReached && state.world.story.act >= 2) {
+      if (
+        zone === 'maintenance-wing' &&
+        !state.world.story.triggeredClockBeats.includes('beat-0217-latch')
+      ) {
+        get().triggerClockBeat('beat-0217-latch');
+      } else if (
+        (zone === 'security-office' || zone === 'east-corridor') &&
+        !state.world.story.heardVoicemails.includes('vm-408-distress') &&
+        !state.world.story.triggeredClockBeats.includes('beat-0223-ring')
+      ) {
+        get().triggerClockBeat('beat-0223-ring');
+      }
+    }
   },
 
   advanceShiftClock: (deltaSeconds) => {
@@ -1735,6 +2018,29 @@ export const useGameStore = create<GameStore>((set, get) => ({
     livePlayerTelemetry.shiftMinutes = next;
     if (Math.floor(next) !== Math.floor(get().shiftMinutes)) {
       set({ shiftMinutes: next });
+    }
+    const st = get();
+    if (!st.world.story.endingReached) {
+      if (next >= 134 && !st.world.story.triggeredClockBeats.includes('beat-0214-entry')) {
+        st.triggerClockBeat('beat-0214-entry');
+      } else if (next >= 137 && !st.world.story.triggeredClockBeats.includes('beat-0217-latch')) {
+        st.triggerClockBeat('beat-0217-latch');
+      } else if (
+        next >= 143 &&
+        !st.world.story.triggeredClockBeats.includes('beat-0223-ring') &&
+        !st.world.story.heardVoicemails.includes('vm-408-distress')
+      ) {
+        st.triggerClockBeat('beat-0223-ring');
+      }
+      if (
+        next >= 360 &&
+        st.world.story.act === 3 &&
+        !st.world.story.evidenceUploaded &&
+        !st.world.story.logsPurged
+      ) {
+        st.triggerPermanentNightStaffEnding('shift-end');
+      }
+    }
     }
   },
 
@@ -1763,7 +2069,9 @@ function countProgress(world: WorldState): number {
     Number(story.chillerShutdown) +
     Number(story.evidenceUploaded) +
     Number(story.logsPurged) +
-    Number(story.corridorEncounterSeen)
+    Number(story.corridorEncounterSeen) +
+    story.loggedAnomalies.length +
+    story.triggeredClockBeats.length
   );
 }
 

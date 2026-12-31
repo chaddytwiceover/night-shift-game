@@ -3,22 +3,31 @@ import {
   Check,
   ClipboardList,
   FileText,
+  FolderSearch,
   Lock,
   PhoneIncoming,
   Play,
+  Radio,
+  Users,
   X,
 } from 'lucide-react';
 import {
   ALL_STORY_MEMOS,
   formatShiftClock,
+  formatZoneLabel,
   PATROL_CHECKPOINTS,
   PBX_VOICEMAILS,
+  PERSONNEL_DOSSIERS,
+  STORY_CLUES_CATALOG,
   useGameStore,
 } from '../state/useGameStore';
 import {
   countCoreEvidence,
   deriveHudObjective,
+  formatDispositionLabel,
   getActLabel,
+  getDispositionSummary,
+  getKellermanDisposition,
   hasSuite1408VaultEvidence,
 } from '../story/storyData';
 
@@ -26,7 +35,7 @@ interface ShiftLogModalProps {
   onCloseReturnToPlay: () => void;
 }
 
-type LogTab = 'objectives' | 'memos' | 'voicemails';
+type LogTab = 'objectives' | 'casefile' | 'memos' | 'voicemails';
 
 export function ShiftLogModal({ onCloseReturnToPlay }: ShiftLogModalProps) {
   const [activeTab, setActiveTab] = useState<LogTab>('objectives');
@@ -41,6 +50,7 @@ export function ShiftLogModal({ onCloseReturnToPlay }: ShiftLogModalProps) {
   const readMemos = world.readMemos;
   const objective = deriveHudObjective(world);
   const coreEvidenceCount = countCoreEvidence(world);
+  const disposition = getKellermanDisposition(story.kellermanSuspicion);
 
   const handleClose = () => {
     closeShiftLog();
@@ -91,24 +101,39 @@ export function ShiftLogModal({ onCloseReturnToPlay }: ShiftLogModalProps) {
         </div>
 
         {/* Segmented Navigation Tabs */}
-        <div className="flex shrink-0 border-b border-white/10 bg-[#0D1014] px-4 sm:px-6">
+        <div className="flex shrink-0 overflow-x-auto border-b border-white/10 bg-[#0D1014] px-4 sm:px-6">
           <button
             type="button"
             onClick={() => setActiveTab('objectives')}
-            className={`flex min-h-[44px] items-center gap-2 border-b-2 px-3.5 py-2.5 text-xs font-medium transition-colors sm:px-4 ${
+            className={`flex min-h-[44px] shrink-0 items-center gap-2 border-b-2 px-3.5 py-2.5 text-xs font-medium transition-colors sm:px-4 ${
               activeTab === 'objectives'
                 ? 'border-[#D99B38] text-[#ECEEF0]'
                 : 'border-transparent text-[#8F99A3] hover:text-[#D4DAE0]'
             }`}
           >
             <ClipboardList className="h-3.5 w-3.5" />
-            <span>Objectives & Timeline</span>
+            <span>Objectives</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab('casefile')}
+            className={`flex min-h-[44px] shrink-0 items-center gap-2 border-b-2 px-3.5 py-2.5 text-xs font-medium transition-colors sm:px-4 ${
+              activeTab === 'casefile'
+                ? 'border-[#D99B38] text-[#ECEEF0]'
+                : 'border-transparent text-[#8F99A3] hover:text-[#D4DAE0]'
+            }`}
+          >
+            <FolderSearch className="h-3.5 w-3.5" />
+            <span>
+              Case File ({story.inspectedClues.length}/{STORY_CLUES_CATALOG.length})
+            </span>
           </button>
 
           <button
             type="button"
             onClick={() => setActiveTab('memos')}
-            className={`flex min-h-[44px] items-center gap-2 border-b-2 px-3.5 py-2.5 text-xs font-medium transition-colors sm:px-4 ${
+            className={`flex min-h-[44px] shrink-0 items-center gap-2 border-b-2 px-3.5 py-2.5 text-xs font-medium transition-colors sm:px-4 ${
               activeTab === 'memos'
                 ? 'border-[#D99B38] text-[#ECEEF0]'
                 : 'border-transparent text-[#8F99A3] hover:text-[#D4DAE0]'
@@ -116,14 +141,14 @@ export function ShiftLogModal({ onCloseReturnToPlay }: ShiftLogModalProps) {
           >
             <FileText className="h-3.5 w-3.5" />
             <span>
-              Evidence & Memos ({readMemos.length}/{ALL_STORY_MEMOS.length})
+              Memos ({readMemos.length}/{ALL_STORY_MEMOS.length})
             </span>
           </button>
 
           <button
             type="button"
             onClick={() => setActiveTab('voicemails')}
-            className={`flex min-h-[44px] items-center gap-2 border-b-2 px-3.5 py-2.5 text-xs font-medium transition-colors sm:px-4 ${
+            className={`flex min-h-[44px] shrink-0 items-center gap-2 border-b-2 px-3.5 py-2.5 text-xs font-medium transition-colors sm:px-4 ${
               activeTab === 'voicemails'
                 ? 'border-[#D99B38] text-[#ECEEF0]'
                 : 'border-transparent text-[#8F99A3] hover:text-[#D4DAE0]'
@@ -131,7 +156,7 @@ export function ShiftLogModal({ onCloseReturnToPlay }: ShiftLogModalProps) {
           >
             <PhoneIncoming className="h-3.5 w-3.5" />
             <span>
-              PBX Voicemails ({story.heardVoicemails.length}/{PBX_VOICEMAILS.length})
+              PBX ({story.heardVoicemails.length}/{PBX_VOICEMAILS.length})
             </span>
           </button>
         </div>
@@ -215,7 +240,7 @@ export function ShiftLogModal({ onCloseReturnToPlay }: ShiftLogModalProps) {
                   </div>
                 </div>
 
-                {/* Act III Dual Climax Paths */}
+                {/* Act III Climax Paths */}
                 <div className="border border-white/10 bg-[#14191F] p-4">
                   <div className="flex items-center justify-between font-mono text-[11px] text-[#9AA3AD]">
                     <span>ACT III · CONTAINMENT OR EXPOSURE</span>
@@ -234,7 +259,7 @@ export function ShiftLogModal({ onCloseReturnToPlay }: ShiftLogModalProps) {
                       confront Night Supervisor H. Kellerman’s containment order.
                     </p>
                   ) : (
-                    <div className="mt-3 space-y-4">
+                    <div className="mt-3 space-y-3.5">
                       {/* Path A */}
                       <div className="border border-[#79BFE8]/30 bg-[#101820] p-3">
                         <div className="font-mono text-[11px] text-[#8CCAEF]">
@@ -268,7 +293,7 @@ export function ShiftLogModal({ onCloseReturnToPlay }: ShiftLogModalProps) {
                         <ul className="mt-2 space-y-1.5 text-xs">
                           <ChecklistRow
                             done={story.logsPurged}
-                            label="Execute Directive 02-19 log purge on Security Office 14-A SEC-OS terminal"
+                            label="Open SEC-OS at Security Desk 14-A & execute Directive 02-19 purge"
                           />
                           <ChecklistRow
                             done={story.logsPurged && !world.doors.vault1408DoorOpen}
@@ -276,10 +301,24 @@ export function ShiftLogModal({ onCloseReturnToPlay }: ShiftLogModalProps) {
                           />
                           <ChecklistRow
                             done={story.endingReached === 'obey-kellerman'}
-                            label="Confirm permanent overnight compliance sign-off at Security Desk 14-A"
+                            label="Confirm permanent overnight compliance sign-off on SEC-OS"
                           />
                         </ul>
                       </div>
+
+                      {/* Path C hint */}
+                      {story.uncalledElevatorActive && (
+                        <div className="border border-white/15 bg-[#12161B] p-3">
+                          <div className="font-mono text-[11px] text-[#B3BDC7]">
+                            ANOMALY · SERVICE ELEVATOR CAR 14-B
+                          </div>
+                          <p className="mt-1 text-xs leading-relaxed text-[#95A0AB]">
+                            Car 14-B chimed uncalled in the Elevator Lobby. Remember R. Vance’s
+                            warning—lingering past 06:00 AM or stepping into an unlit shaft carries
+                            its own permanence.
+                          </p>
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>
@@ -302,6 +341,173 @@ export function ShiftLogModal({ onCloseReturnToPlay }: ShiftLogModalProps) {
                       <span className="text-[#D4DAE0]">{entry.text}</span>
                     </div>
                   ))}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {activeTab === 'casefile' && (
+            <div className="space-y-6">
+              {/* Supervisor Disposition Card */}
+              <div className="border border-white/12 bg-[#14191F] p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 font-mono text-[11px] text-[#D99B38]">
+                    <Radio className="h-3.5 w-3.5" />
+                    <span>CHANNEL 04 SUPERVISOR STANCE · H. KELLERMAN</span>
+                  </div>
+                  <span
+                    className={`border px-2.5 py-0.5 font-mono text-[10px] uppercase ${
+                      disposition === 'hostile'
+                        ? 'border-[#D96B52]/50 bg-[#261412] text-[#F09A86]'
+                        : disposition === 'guarded'
+                          ? 'border-[#D99B38]/50 bg-[#241B10] text-[#E9BE73]'
+                          : 'border-[#73C794]/40 bg-[#112119] text-[#8CD9AA]'
+                    }`}
+                  >
+                    {formatDispositionLabel(disposition)}
+                  </span>
+                </div>
+                <div className="mt-3 h-1.5 w-full overflow-hidden bg-white/10">
+                  <div
+                    className={`h-full transition-all duration-300 ${
+                      disposition === 'hostile'
+                        ? 'bg-[#D96B52]'
+                        : disposition === 'guarded'
+                          ? 'bg-[#D99B38]'
+                          : 'bg-[#73C794]'
+                    }`}
+                    style={{ width: `${Math.max(6, story.kellermanSuspicion)}%` }}
+                  />
+                </div>
+                <p className="mt-2.5 text-xs leading-relaxed text-[#A7B1BC]">
+                  {getDispositionSummary(disposition)}
+                </p>
+              </div>
+
+              {/* Personnel Case File Grid */}
+              <div>
+                <div className="mb-3 flex items-center gap-2 font-mono text-[11px] text-[#9AA3AD]">
+                  <Users className="h-3.5 w-3.5 text-[#D99B38]" />
+                  <span>FLOOR 14 PERSONNEL DOSSIERS</span>
+                </div>
+                <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                  {PERSONNEL_DOSSIERS.map((person) => {
+                    const unlockedFacts = person.facts.filter((f) => f.unlockedBy(world));
+                    return (
+                      <div
+                        key={person.id}
+                        className="border border-white/10 bg-[#14191F] p-3.5"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div>
+                            <h3 className="text-sm font-semibold text-[#ECEEF0]">{person.name}</h3>
+                            <p className="text-[11px] text-[#8F99A3]">
+                              {person.role} · {person.badgeOrSuite}
+                            </p>
+                          </div>
+                          <span className="shrink-0 font-mono text-[10px] text-[#D99B38]">
+                            {unlockedFacts.length}/{person.facts.length}
+                          </span>
+                        </div>
+                        <div className="mt-2 font-mono text-[10px] text-[#8CCAEF]">
+                          {person.statusLine(world)}
+                        </div>
+                        {unlockedFacts.length > 0 ? (
+                          <ul className="mt-2.5 space-y-1.5 border-t border-white/8 pt-2.5 text-xs leading-relaxed text-[#CFD6DD]">
+                            {unlockedFacts.map((fact, idx) => (
+                              <li key={idx} className="flex items-start gap-2">
+                                <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-[#D99B38]" />
+                                <span>{fact.text}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        ) : (
+                          <p className="mt-2.5 border-t border-white/8 pt-2.5 text-xs italic text-[#737D87]">
+                            No verified Floor 14 records uncovered yet.
+                          </p>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Physical Clues & Witnessed Anomalies */}
+              <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+                <div className="border border-white/10 bg-[#14191F] p-4">
+                  <div className="flex items-center justify-between font-mono text-[11px] text-[#9AA3AD]">
+                    <span>PHYSICAL CLUES</span>
+                    <span className="tabular-nums">
+                      {story.inspectedClues.length}/{STORY_CLUES_CATALOG.length}
+                    </span>
+                  </div>
+                  <ul className="mt-3 space-y-2.5 text-xs">
+                    {STORY_CLUES_CATALOG.map((clue) => {
+                      const found = story.inspectedClues.includes(clue.id);
+                      return (
+                        <li
+                          key={clue.id}
+                          className="border-b border-white/6 pb-2.5 last:border-b-0 last:pb-0"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span
+                              className={`font-medium ${found ? 'text-[#ECEEF0]' : 'text-[#848E98]'}`}
+                            >
+                              {found ? clue.title : `${clue.code} · Uninspected Trace`}
+                            </span>
+                            <span
+                              className={`font-mono text-[10px] ${
+                                found ? 'text-[#73C794]' : 'text-[#6A747E]'
+                              }`}
+                            >
+                              {found ? clue.characterTag : 'UNLOGGED'}
+                            </span>
+                          </div>
+                          <p className="mt-0.5 text-[11px] text-[#8F99A3]">
+                            {found ? clue.summary : `Search: ${clue.locationHint}`}
+                          </p>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+
+                <div className="border border-white/10 bg-[#14191F] p-4">
+                  <div className="flex items-center justify-between font-mono text-[11px] text-[#9AA3AD]">
+                    <span>WITNESSED ANOMALIES</span>
+                    <span className="tabular-nums">{story.loggedAnomalies.length} LOGGED</span>
+                  </div>
+                  {story.loggedAnomalies.length === 0 ? (
+                    <p className="mt-3 text-xs leading-relaxed text-[#7E8893]">
+                      No Floor 14 anomalies witnessed yet. Observed electrical surges, cold drafts,
+                      or corridor sightings are logged here and can be officially filed on SEC-OS at
+                      Security Desk 14-A.
+                    </p>
+                  ) : (
+                    <ul className="mt-3 space-y-2.5 text-xs">
+                      {[...story.loggedAnomalies].reverse().map((anom) => (
+                        <li
+                          key={anom.id}
+                          className="border-b border-white/6 pb-2.5 last:border-b-0 last:pb-0"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-medium text-[#ECEEF0]">{anom.title}</span>
+                            <span
+                              className={`font-mono text-[10px] ${
+                                anom.filedAtTerminal ? 'text-[#73C794]' : 'text-[#D99B38]'
+                              }`}
+                            >
+                              {anom.filedAtTerminal ? 'FILED AT SEC-OS' : 'UNFILED'}
+                            </span>
+                          </div>
+                          <div className="mt-0.5 font-mono text-[10px] text-[#8A949E]">
+                            {anom.timestamp} · {formatZoneLabel(anom.zone)}
+                          </div>
+                          <p className="mt-0.5 text-[11px] text-[#AEB7C0]">{anom.detail}</p>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                 </div>
               </div>
             </div>

@@ -29,9 +29,11 @@ export function advanceScareDirector(deltaSeconds: number): void {
 }
 
 /** Claims the scare budget and returns true, or returns false when it is too soon. */
-export function tryStartScare(kind: ScareKind, act: 1 | 2 | 3): boolean {
+export function tryStartScare(kind: ScareKind, act: 1 | 2 | 3, suspicion = 0): boolean {
   if (playSeconds < quietUntil) return false;
-  const gap = kind === 'encounter' ? ENCOUNTER_GAP_SECONDS : GAP_SECONDS_BY_ACT[act];
+  const suspicionScale = suspicion >= 70 ? 0.78 : suspicion >= 40 ? 0.88 : 1;
+  const gap =
+    kind === 'encounter' ? ENCOUNTER_GAP_SECONDS : GAP_SECONDS_BY_ACT[act] * suspicionScale;
   if (playSeconds - lastScareAt < gap) return false;
   if (playSeconds - (lastAtByKind.get(kind) ?? -Infinity) < gap * SAME_KIND_GAPS) return false;
   lastScareAt = playSeconds;

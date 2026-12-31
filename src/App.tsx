@@ -9,6 +9,7 @@ import { MemoModal } from './components/MemoModal';
 import { PauseSettingsModal } from './components/PauseSettingsModal';
 import { PerfOverlay } from './components/PerfOverlay';
 import { RadioModal } from './components/RadioModal';
+import { SecurityTerminalModal } from './components/SecurityTerminalModal';
 import { ShiftLogModal } from './components/ShiftLogModal';
 import { TitleOverlay } from './components/TitleOverlay';
 import { TouchControls } from './components/TouchControls';
@@ -203,6 +204,7 @@ export default function App() {
         {mode === 'inspecting' && <MemoModal onCloseReturnToPlay={requestPointerLock} />}
         {mode === 'radio' && <RadioModal onCloseReturnToPlay={requestPointerLock} />}
         {mode === 'log' && <ShiftLogModal onCloseReturnToPlay={requestPointerLock} />}
+        {mode === 'terminal' && <SecurityTerminalModal onCloseReturnToPlay={requestPointerLock} />}
         {mode === 'ending' && <EndingOverlay onContinueExploring={requestPointerLock} />}
 
         {/* Cinematic transition shutter when entering shift from title */}

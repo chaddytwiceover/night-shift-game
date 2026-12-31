@@ -1,4 +1,6 @@
 import type {
+  ClueId,
+  KellermanDisposition,
   MemoDocument,
   PatrolCheckpointId,
   PbxVoicemailRecord,
@@ -22,6 +24,11 @@ export const DEFAULT_STORY_PROGRESS: StoryProgressState = {
   kellermanAlertNote: null,
   endingReached: null,
   corridorEncounterSeen: false,
+  kellermanSuspicion: 0,
+  reportedTopics: [],
+  loggedAnomalies: [],
+  triggeredClockBeats: [],
+  uncalledElevatorActive: false,
   timeline: [
     {
       id: 'tl-shift-start',
@@ -33,7 +40,39 @@ export const DEFAULT_STORY_PROGRESS: StoryProgressState = {
 };
 
 // =============================================================================
-// FLOOR 14 DISCOVERABLE MEMOS & EVIDENCE ARCHIVE (6 TOTAL)
+// KELLERMAN SUSPICION / DISPOSITION HELPERS
+// =============================================================================
+
+export function getKellermanDisposition(suspicion: number): KellermanDisposition {
+  if (suspicion >= 70) return 'hostile';
+  if (suspicion >= 40) return 'guarded';
+  return 'routine';
+}
+
+export function formatDispositionLabel(disposition: KellermanDisposition): string {
+  switch (disposition) {
+    case 'routine':
+      return 'Routine';
+    case 'guarded':
+      return 'Guarded';
+    case 'hostile':
+      return 'Hostile';
+  }
+}
+
+export function getDispositionSummary(disposition: KellermanDisposition): string {
+  switch (disposition) {
+    case 'routine':
+      return 'Kellerman treats #408 as standard overnight relief. Channel 04 remains calm and bureaucratic.';
+    case 'guarded':
+      return 'Kellerman has flagged your questions on Channel 04. Replies turn clipped, evasive, and watchful.';
+    case 'hostile':
+      return 'Kellerman considers #408 a containment liability. Expect stark warnings and tightened floor pressure.';
+  }
+}
+
+// =============================================================================
+// FLOOR 14 DISCOVERABLE MEMOS & EVIDENCE ARCHIVE (9 TOTAL)
 // =============================================================================
 
 export const HANDOVER_MEMO: MemoDocument = {
@@ -107,6 +146,58 @@ export const PAYROLL_AUDIT_MEMO: MemoDocument = {
   footerNote: 'MERIDIAN ACTUARIAL & RECORDS CORP. · ACTUARIAL AUDIT WORKPAPER · SUITE 1402',
 };
 
+export const COPIER_SPOOL_MEMO: MemoDocument = {
+  id: 'memo-copier-spool-1402',
+  documentCode: 'MARC-SPOOL-4402-CXL',
+  title: 'Canceled MFP-4402 Printout — Escrow Roster Page 1',
+  from: 'MFP-4402 Network Spooler (Suite 1402)',
+  to: 'Job Owner: D. Mercer · REMOTE ABORT BY TERM-14A',
+  date: 'Monday, 04:19 PM — PARTIAL SHEET',
+  locationHint: 'Open Cubicle Office · Suite 1402 MFP-4402 Copier Tray',
+  isCoreEvidence: true,
+  paragraphs: [
+    'MERIDIAN FLOOR 14 OVERNIGHT SECURITY LEDGER (ACTIVE ESCROW) — PRINT JOB #8819 INTERRUPTED AT LINE 14 BY REMOTE DISPATCH COMMAND (H. KELLERMAN).',
+    'BADGE #407 · HALE, MARCUS · STATUS: ACTIVE / ON-CLOCK (10,128 HRS CONTINUOUS) · LAST EXIT SWIPE: NONE · MANUAL OVERRIDE: H. KELLERMAN 06:01 AM DAILY.',
+    'BADGE #408 · OVERNIGHT RELIEF · STATUS: PROBATIONARY TEMP · ASSIGNMENT: FLOOR 14 CONTINGENCY COVER · NOTE: DO NOT ISSUE MASTER CHILLER KEY.',
+    '[Handwritten in Mercer’s blue ballpoint along the smudged toner margin]: "Kellerman killed my print queue from downstairs within seven minutes. Check Suite 1404 boardroom binder—Sato hid the liability calendar there."',
+  ],
+  footerNote: 'MERIDIAN MFP-4402 OUTPUT TRAY · PARTIALLY FUSED TONER · SUITE 1402',
+};
+
+export const CONFERENCE_BINDER_MEMO: MemoDocument = {
+  id: 'memo-conference-binder-1404',
+  documentCode: 'MARC-LEG-0219-RED',
+  title: 'Executive Liability Redline — Directive 02-19',
+  from: 'E. Sato (Records Compliance) & P. Alvarez (Floor Manager)',
+  to: 'Meridian Executive Risk Committee',
+  date: 'January 14, 2004 — BOARDROOM WORKING COPY',
+  locationHint: 'Executive Conference Room · Suite 1404 Boardroom Table',
+  isCoreEvidence: true,
+  paragraphs: [
+    'CONFIDENTIAL REDLINE: Meridian’s municipal actuarial charter renewal closes at the end of Q1. An open OSHA fatality inquiry on Floor 14 would trigger mandatory audit discovery across all 1998–2002 pension valuation folders—including the missing microfilm reels transferred out of Suite 1408.',
+    'Keeping Officer #407 listed as an active overnight employee under payroll escrow defers third-party estate and regulatory filing past the Q1 charter cutoff. H. Kellerman confirmed that the Suite 1408 cryo-loop prevents unauthorized physical entry and preserves the vault seal.',
+    'MARGIN NOTE (E. Sato): "Pat—R. Vance asked why Ext. 406 still lights up on the desk console at 2:23 AM. Kellerman says Vance is transferring off nights after Tuesday. Recommend rotating a fresh temp (#408) with zero prior building tenure."',
+  ],
+  footerNote: 'MERIDIAN EXECUTIVE COMPLIANCE · SUITE 1404 BOARDROOM · EYES ONLY',
+};
+
+export const VANCE_RESTROOM_NOTE_MEMO: MemoDocument = {
+  id: 'memo-vance-restroom-note',
+  documentCode: 'HANDWRITTEN-14R-VANCE',
+  title: 'Folded Shift Note — R. Vance (Second Shift)',
+  from: 'R. Vance (Outgoing Relief Guard)',
+  to: 'Officer #408 (Next Shift)',
+  date: 'Tuesday, 11:52 PM — LEFT INSIDE 14-R',
+  locationHint: 'Floor 14 Restrooms · 14-R Vanity Counter',
+  isCoreEvidence: false,
+  paragraphs: [
+    '408 — I couldn’t write this on the desk handover because Kellerman reads the carbon copies. I’m not coming back tomorrow night. Take the warning or don’t.',
+    'Three nights ago I stayed past 2:15 AM finishing paperwork. The hallway dropped twenty degrees in five seconds, the fluorescent bank died in sequence, and Extension 408 rang even though nobody else was on the floor. When I asked Kellerman about Badge #407 on Channel 4, his voice went flat and the elevator doors down the hall opened to an empty dark shaft.',
+    'Do not let him keep you on Floor 14 past 6:00 AM, and do not step into Car 14-B if it chimes on its own. Either blow the lid off 1408 or keep your head down—don’t get stuck in between.',
+  ],
+  footerNote: 'TORN FROM A MERIDIAN INCIDENT PAD · FOLDED BEHIND PAPER TOWEL DISPENSER · 14-R',
+};
+
 export const CHILLER_LOG_MEMO: MemoDocument = {
   id: 'memo-chiller-maintenance-14m',
   documentCode: 'MARC-ENG-GLY-1408',
@@ -146,8 +237,263 @@ export const ALL_STORY_MEMOS: readonly MemoDocument[] = [
   RECEPTION_LOG_MEMO,
   HALE_DOSSIER_MEMO,
   PAYROLL_AUDIT_MEMO,
+  COPIER_SPOOL_MEMO,
+  CONFERENCE_BINDER_MEMO,
+  VANCE_RESTROOM_NOTE_MEMO,
   CHILLER_LOG_MEMO,
   VAULT_CLIPBOARD_MEMO,
+];
+
+// =============================================================================
+// PHYSICAL FLOOR 14 CLUES CATALOG (6 TOTAL)
+// =============================================================================
+
+export interface StoryClueMeta {
+  id: ClueId;
+  code: string;
+  title: string;
+  locationHint: string;
+  characterTag: string;
+  summary: string;
+  linkedMemoId?: string;
+}
+
+export const STORY_CLUES_CATALOG: readonly StoryClueMeta[] = [
+  {
+    id: 'clue-locker-407',
+    code: 'CLUE-01',
+    title: 'Locker #407 Frost-Tagged Overcoat & Lanyard',
+    locationHint: 'Electrical Closet 14-U · East Wall Locker',
+    characterTag: 'M. Hale (#407)',
+    summary:
+      'Hale’s recovered wool security overcoat and laminated Badge #407 lanyard sealed inside Closet 14-U, still stiff with dry condensation.',
+    linkedMemoId: HALE_DOSSIER_MEMO.id,
+  },
+  {
+    id: 'clue-copier-spool',
+    code: 'CLUE-02',
+    title: 'MFP-4402 Aborted Escrow Printout',
+    locationHint: 'Open Cubicle Office · Suite 1402 Copier',
+    characterTag: 'D. Mercer',
+    summary:
+      'Partial payroll escrow roster aborted remotely from Security Dispatch 14-A, annotated in blue ink by auditor D. Mercer.',
+    linkedMemoId: COPIER_SPOOL_MEMO.id,
+  },
+  {
+    id: 'clue-conference-binder',
+    code: 'CLUE-03',
+    title: 'Directive 02-19 Legal Redline Binder',
+    locationHint: 'Conference Room · Suite 1404 Table',
+    characterTag: 'P. Alvarez & E. Sato',
+    summary:
+      'Boardroom liability file explaining why Meridian hid Hale’s death behind payroll escrow until Q1 charter renewal.',
+    linkedMemoId: CONFERENCE_BINDER_MEMO.id,
+  },
+  {
+    id: 'clue-vance-note',
+    code: 'CLUE-04',
+    title: 'R. Vance’s Hidden Warning Note',
+    locationHint: 'Floor 14 Restrooms · 14-R Vanity',
+    characterTag: 'R. Vance',
+    summary:
+      'Handwritten note left off the official handover by the previous relief guard warning against staying past 06:00 AM or boarding Car 14-B.',
+    linkedMemoId: VANCE_RESTROOM_NOTE_MEMO.id,
+  },
+  {
+    id: 'clue-chiller-log',
+    code: 'CLUE-05',
+    title: 'Wing 14-M Glycol Relay Tamper Log',
+    locationHint: 'Maintenance Wing · 14-M Service Rack',
+    characterTag: 'H. Kellerman',
+    summary:
+      'Third-party HVAC work order proving the Suite 1408 latch was overridden manually from Security Desk at 02:17 AM.',
+    linkedMemoId: CHILLER_LOG_MEMO.id,
+  },
+  {
+    id: 'clue-vault-clipboard',
+    code: 'CLUE-06',
+    title: 'Crystallized Vault Patrol Sheet',
+    locationHint: 'Suite 1408 · Sub-Zero Microfilm Vault',
+    characterTag: 'M. Hale (#407)',
+    summary:
+      'Marcus Hale’s final frost-encrusted log written inside Suite 1408 at 02:38 AM pleading to shut down the 14-M chiller.',
+    linkedMemoId: VAULT_CLIPBOARD_MEMO.id,
+  },
+];
+
+// =============================================================================
+// PERSONNEL CASE FILE DOSSIERS (6 KEY FLOOR 14 FIGURES)
+// =============================================================================
+
+export interface PersonnelFact {
+  text: string;
+  unlockedBy: (world: WorldState) => boolean;
+}
+
+export interface PersonnelDossierMeta {
+  id: string;
+  name: string;
+  role: string;
+  badgeOrSuite: string;
+  statusLine: (world: WorldState) => string;
+  facts: PersonnelFact[];
+}
+
+export const PERSONNEL_DOSSIERS: readonly PersonnelDossierMeta[] = [
+  {
+    id: 'pers-hale',
+    name: 'Marcus Hale',
+    role: 'Former Overnight Security Officer',
+    badgeOrSuite: 'Badge #407 · Suite 1408',
+    statusLine: (w) =>
+      w.story.endingReached === 'expose-coverup'
+        ? 'SIGNED OUT · AUDIT OPEN'
+        : w.readMemos.includes(HALE_DOSSIER_MEMO.id) ||
+            w.readMemos.includes(VAULT_CLIPBOARD_MEMO.id)
+          ? 'DECEASED DEC 18, 2002 (HELD IN ESCROW)'
+          : w.readMemos.includes(RECEPTION_LOG_MEMO.id) ||
+              w.readMemos.includes(PAYROLL_AUDIT_MEMO.id)
+            ? 'MISSING / ACTIVE ON PAYROLL'
+            : 'UNCONFIRMED PERSONNEL RECORD',
+    facts: [
+      {
+        text: 'Signed into Suite 1408 at 02:14 AM on Reception’s register with no sign-out time recorded.',
+        unlockedBy: (w) => w.readMemos.includes(RECEPTION_LOG_MEMO.id),
+      },
+      {
+        text: 'Locked inside Suite 1408 (-18.4°C) at 02:17 AM after discovering empty audit boxes; three calls to Ext. 408 went unanswered.',
+        unlockedBy: (w) =>
+          w.readMemos.includes(HALE_DOSSIER_MEMO.id) ||
+          w.story.heardVoicemails.includes('vm-408-distress'),
+      },
+      {
+        text: 'Left final instructions at 02:38 AM: shut down the 14-M glycol chiller and transmit the file from Reception.',
+        unlockedBy: (w) =>
+          w.readMemos.includes(VAULT_CLIPBOARD_MEMO.id) ||
+          w.story.heardVoicemails.includes('vm-406-final'),
+      },
+    ],
+  },
+  {
+    id: 'pers-kellerman',
+    name: 'Harold Kellerman',
+    role: 'Night Operations Supervisor',
+    badgeOrSuite: 'Channel 04 Dispatch',
+    statusLine: (w) => {
+      const disp = getKellermanDisposition(w.story.kellermanSuspicion);
+      if (w.story.act === 3) return 'CONTAINMENT LOCKOUT ACTIVE';
+      return `DISPATCH ACTIVE · ${formatDispositionLabel(disp).toUpperCase()}`;
+    },
+    facts: [
+      {
+        text: 'Monitors Floor 14 off-floor over VHF Channel 04 and instructs relief staff not to touch Ext. 408.',
+        unlockedBy: (w) => w.readMemos.includes(HANDOVER_MEMO.id),
+      },
+      {
+        text: 'Manually counter-signs Badge #407’s timecard at 06:01 AM daily and canceled Mercer’s copier spool job remotely.',
+        unlockedBy: (w) =>
+          w.readMemos.includes(PAYROLL_AUDIT_MEMO.id) ||
+          w.readMemos.includes(COPIER_SPOOL_MEMO.id),
+      },
+      {
+        text: 'Triggered Suite 1408’s magnetic door relay manually at 02:17 AM and ordered the cryo-chiller kept at -18.4°C indefinitely.',
+        unlockedBy: (w) =>
+          w.readMemos.includes(CHILLER_LOG_MEMO.id) ||
+          w.story.heardVoicemails.includes('vm-404-containment'),
+      },
+    ],
+  },
+  {
+    id: 'pers-mercer',
+    name: 'D. Mercer',
+    role: 'Senior Actuarial Auditor',
+    badgeOrSuite: 'Suite 1402 · Open Office',
+    statusLine: (w) =>
+      w.readMemos.includes(PAYROLL_AUDIT_MEMO.id)
+        ? 'DAY STAFF · FLAGGED #407 VARIANCE'
+        : 'DAY STAFF · SIGNED OUT 06:42 PM',
+    facts: [
+      {
+        text: 'Departed Floor 14 at 06:42 PM via Elevator Car 14-A.',
+        unlockedBy: (w) => w.readMemos.includes(RECEPTION_LOG_MEMO.id),
+      },
+      {
+        text: 'Uncovered 14 months of phantom overnight payroll billing on Badge #407 with zero elevator swipes.',
+        unlockedBy: (w) => w.readMemos.includes(PAYROLL_AUDIT_MEMO.id),
+      },
+      {
+        text: 'Tried printing the escrow ledger on MFP-4402 before Dispatch remotely aborted the job; pointed toward Sato’s boardroom binder.',
+        unlockedBy: (w) =>
+          w.readMemos.includes(COPIER_SPOOL_MEMO.id) ||
+          w.story.inspectedClues.includes('clue-copier-spool'),
+      },
+    ],
+  },
+  {
+    id: 'pers-alvarez',
+    name: 'P. Alvarez',
+    role: 'Floor 14 Manager',
+    badgeOrSuite: 'Suite 1400 / 1404',
+    statusLine: (w) =>
+      w.readMemos.includes(CONFERENCE_BINDER_MEMO.id) ||
+      w.story.heardVoicemails.includes('vm-404-containment')
+        ? 'EXECUTIVE COVER-UP SIGNATORY'
+        : 'DAY STAFF · SIGNED OUT 07:15 PM',
+    facts: [
+      {
+        text: 'Last day-shift manager to leave Floor 14 at 07:15 PM, placing elevators on night-lock.',
+        unlockedBy: (w) => w.readMemos.includes(RECEPTION_LOG_MEMO.id),
+      },
+      {
+        text: 'Authorized Executive Containment Directive 02-19 with Legal to block an OSHA inquiry and keep #408 blind.',
+        unlockedBy: (w) => w.story.heardVoicemails.includes('vm-404-containment'),
+      },
+      {
+        text: 'Delayed fatality disclosure specifically to clear Meridian’s Q1 municipal actuarial charter renewal.',
+        unlockedBy: (w) => w.readMemos.includes(CONFERENCE_BINDER_MEMO.id),
+      },
+    ],
+  },
+  {
+    id: 'pers-sato',
+    name: 'E. Sato',
+    role: 'Records Compliance Officer',
+    badgeOrSuite: 'Suite 1404 · Conference',
+    statusLine: (w) =>
+      w.readMemos.includes(CONFERENCE_BINDER_MEMO.id)
+        ? 'AUTHORED DIRECTIVE 02-19 REDLINE'
+        : 'DAY STAFF · SIGNED OUT 07:04 PM',
+    facts: [
+      {
+        text: 'Signed out of Suite 1404 at 07:04 PM after latching the glass conference room doors.',
+        unlockedBy: (w) => w.readMemos.includes(RECEPTION_LOG_MEMO.id),
+      },
+      {
+        text: 'Drafted the boardroom liability calendar and recommended hiring a fresh temp (#408) with no prior building tenure after Vance grew uneasy.',
+        unlockedBy: (w) => w.readMemos.includes(CONFERENCE_BINDER_MEMO.id),
+      },
+    ],
+  },
+  {
+    id: 'pers-vance',
+    name: 'R. Vance',
+    role: 'Outgoing Second-Shift Security',
+    badgeOrSuite: 'Relief Shift · 14-A / 14-R',
+    statusLine: (w) =>
+      w.readMemos.includes(VANCE_RESTROOM_NOTE_MEMO.id)
+        ? 'QUIT OVERNIGHT DUTY · LEFT WARNING'
+        : 'LEFT HANDOVER MEMO AT 11:48 PM',
+    facts: [
+      {
+        text: 'Left the official handover memo at 11:48 PM outlining patrol scans, Closet 14-U’s breaker, and Ext. 408.',
+        unlockedBy: (w) => w.readMemos.includes(HANDOVER_MEMO.id),
+      },
+      {
+        text: 'Witnessed a 20°F drop, hallway blackout, and Ext. 408 ringing at 02:23 AM—then saw Car 14-B open onto an empty dark shaft.',
+        unlockedBy: (w) => w.readMemos.includes(VANCE_RESTROOM_NOTE_MEMO.id),
+      },
+    ],
+  },
 ];
 
 // =============================================================================
@@ -325,6 +671,12 @@ export function deriveHudObjective(world: WorldState): HudObjectiveSummary {
       primaryLine: 'Logs purged per Kellerman — Floor 14 free roam active',
     };
   }
+  if (s.endingReached === 'permanent-night-staff') {
+    return {
+      actTitle: 'Shift Complete · Permanent Night Staff',
+      primaryLine: 'Badge #408 retained on Floor 14 — free roam active',
+    };
+  }
 
   if (s.act === 1) {
     if (!world.readMemos.includes(HANDOVER_MEMO.id)) {
@@ -360,7 +712,7 @@ export function deriveHudObjective(world: WorldState): HudObjectiveSummary {
       return {
         actTitle: getActLabel(2),
         primaryLine: `Compile 3 corroborating #407 evidence leads across Floor 14 (${coreEvidence}/3)`,
-        secondaryHint: 'Check Closet 14-U, Reception, Suite 1402, Ext. 404, or Maintenance 14-M',
+        secondaryHint: 'Check Closet 14-U, Reception, Suite 1402, Suite 1404, or Maintenance 14-M',
       };
     }
     return {
@@ -370,7 +722,7 @@ export function deriveHudObjective(world: WorldState): HudObjectiveSummary {
     };
   }
 
-  // Act III — Two parallel physical endings
+  // Act III — Parallel physical endings
   if (s.evidenceUploaded) {
     return {
       actTitle: getActLabel(3),
@@ -381,29 +733,31 @@ export function deriveHudObjective(world: WorldState): HudObjectiveSummary {
     return {
       actTitle: getActLabel(3),
       primaryLine: 'Transmit the #407 evidence archive from Reception 1400 Uplink Terminal',
-      secondaryHint: 'Or return to Security Desk 14-A to purge logs for Kellerman',
+      secondaryHint: 'Or return to Security Desk 14-A SEC-OS to purge logs for Kellerman',
     };
   }
   if (s.logsPurged) {
     return {
       actTitle: getActLabel(3),
       primaryLine: world.doors.vault1408DoorOpen
-        ? 'Close Suite 1408 Vault Door, then confirm Directive 02-19 at Security Desk 14-A'
-        : 'Confirm Directive 02-19 shift sign-off at Security Desk 14-A',
+        ? 'Close Suite 1408 Vault Door, then confirm Directive 02-19 at SEC-OS (Desk 14-A)'
+        : 'Confirm Directive 02-19 shift sign-off at SEC-OS (Desk 14-A)',
     };
   }
 
   return {
     actTitle: getActLabel(3),
-    primaryLine: 'Choose: Shut down 14-M Cryo-Chiller to expose, or purge logs at Desk 14-A',
-    secondaryHint: s.kellermanAlertUnread
-      ? 'Priority Ch. 04 radio directive from H. Kellerman (R)'
-      : 'Open Shift Log (J) to review both paths',
+    primaryLine: 'Choose: Shut down 14-M Cryo-Chiller to expose, or open SEC-OS at Desk 14-A to purge',
+    secondaryHint: s.uncalledElevatorActive
+      ? 'An uncalled elevator chime echoed from Car 14-B in the Elevator Lobby…'
+      : s.kellermanAlertUnread
+        ? 'Priority Ch. 04 radio directive from H. Kellerman (R)'
+        : 'Open Shift Log (J) to review your dossier & paths',
   };
 }
 
 // =============================================================================
-// DUAL ENDING EPILOGUE CONTENT
+// TRIPLE ENDING EPILOGUE CONTENT
 // =============================================================================
 
 export interface EndingScreenContent {
@@ -411,7 +765,7 @@ export interface EndingScreenContent {
   kicker: string;
   title: string;
   subtitle: string;
-  accent: 'cryo' | 'amber';
+  accent: 'cryo' | 'amber' | 'slate';
   paragraphs: string[];
   finalLogEntry: string;
 }
@@ -428,7 +782,8 @@ export const ENDING_CONTENT: Record<StoryEndingId, EndingScreenContent> = {
       'Channel 04 went dead mid-sentence while Kellerman shouted about Directive 02-19. Behind you in the Elevator Lobby, the persistent sub-zero draft dissolved completely—leaving only the quiet hum of dawn city traffic beyond the glass as Car 14-A’s brass doors slid open.',
       'At 06:00 AM, the lobby reception ledger updated with one final dry-ink line beneath December 18: Officer M. Hale (#407) — Signed Out.',
     ],
-    finalLogEntry: 'MERIDIAN PAYROLL ESCROW #407 TERMINATED · EXTERNAL AUDIT OPENED · OFFICER #408 DEPARTED FLOOR 14',
+    finalLogEntry:
+      'MERIDIAN PAYROLL ESCROW #407 TERMINATED · EXTERNAL AUDIT OPENED · OFFICER #408 DEPARTED FLOOR 14',
   },
   'obey-kellerman': {
     id: 'obey-kellerman',
@@ -441,6 +796,51 @@ export const ENDING_CONTENT: Record<StoryEndingId, EndingScreenContent> = {
       'Over Channel 04, H. Kellerman’s voice returned to its smooth, polite corporate cadence. He praised your discretion, authorized an immediate permanent transfer to Floor 14 overnight security, and noted that your relief badge would remain active indefinitely—just like the officer before you.',
       'When you glance up from the desk at 06:01 AM, the elevator hall remains dark. Pale crystalline rime blooms across the outside of the observation glass as Extension 406 begins ringing on your console once more.',
     ],
-    finalLogEntry: 'DIRECTIVE 02-19 CONFIRMED · INCIDENT BUFFER PURGED · OFFICER #408 ASSIGNED PERMANENT OVERNIGHT POST',
+    finalLogEntry:
+      'DIRECTIVE 02-19 CONFIRMED · INCIDENT BUFFER PURGED · OFFICER #408 ASSIGNED PERMANENT OVERNIGHT POST',
+  },
+  'permanent-night-staff': {
+    id: 'permanent-night-staff',
+    kicker: 'Ending C · Assimilation',
+    title: 'Permanent Night Staff',
+    subtitle: '06:01 AM · Floor 14 · Meridian Actuarial & Records Corp.',
+    accent: 'slate',
+    paragraphs: [
+      'You neither purged the archive nor broke the containment line before six o’clock. In the dark Elevator Lobby, Car 14-B’s brass doors slid open without a call—revealing only an unlit shaft wall stenciled in chipped institutional paint: FLOOR 14.',
+      'Across the silent cubicles, a single CRT workstation flickered to life on its own, displaying the overnight payroll escrow roster with a fresh line automatically appended at 06:01 AM beneath Marcus Hale (#407): Officer #408 — Active / Continuous.',
+      'Channel 04 dissolved into soft carrier static. Down in Reception, the morning light never reached the glass; the building’s glycol compressors settled into a steady, familiar rhythm as your next shift began.',
+    ],
+    finalLogEntry:
+      'MERIDIAN PAYROLL ESCROW UPDATED · BADGE #408 APPENDED CONTINUOUS · FLOOR 14 PERMANENT NIGHT STAFF',
   },
 };
+
+export function getEpilogueStanceAddendum(
+  endingId: StoryEndingId,
+  suspicion: number,
+  collectedAllMemos: boolean,
+  heardAllVoicemails: boolean,
+): string {
+  const disp = getKellermanDisposition(suspicion);
+  if (endingId === 'expose-coverup') {
+    if (collectedAllMemos && heardAllVoicemails) {
+      return 'With every memo, redline binder, aborted printout, and PBX tape attached, Meridian Legal had zero margin to contest the filing—Alvarez, Sato, and Kellerman were subpoenaed before noon.';
+    }
+    if (disp === 'hostile') {
+      return 'Kellerman spent the final hour trying to scrub your credentials remotely, only to leave his own terminal override timestamps embedded in the compliance packet.';
+    }
+    return 'Because you kept your Channel 04 check-ins measured until the upload fired, Kellerman never realized the full dossier had already cleared the Reception trunk line.';
+  }
+
+  if (endingId === 'obey-kellerman') {
+    if (disp === 'hostile') {
+      return 'Despite your final compliance, Kellerman quietly noted your earlier questions in his off-floor ledger—making certain your new permanent badge carries no elevator override.';
+    }
+    return 'Your calm, compliant check-ins left Kellerman completely satisfied; he filed R. Vance’s resignation before dawn and locked your credentials into the Floor 14 roster.';
+  }
+
+  if (disp === 'hostile') {
+    return 'Kellerman stopped answering Channel 04 entirely once he saw you hesitate past curfew—leaving Floor 14’s automated escrow ledger to absorb one more officer without a single memo written.';
+  }
+  return 'Somewhere beneath the sub-zero hum, R. Vance’s warning rang true: anyone who lingers between exposure and compliance on Floor 14 never truly clocks out.';
+}

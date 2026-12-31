@@ -1,4 +1,4 @@
-import type { PlayerSettings, SaveSnapshot } from '../types/game';
+import type { PlayerSettings, SaveSnapshot, StoryEndingId } from '../types/game';
 
 const DB_NAME = 'nightshift_floor14_db';
 const DB_VERSION = 2;
@@ -8,6 +8,7 @@ const STORE_META = 'meta';
 
 const ACTIVE_SAVE_KEY = 'active_shift';
 const SETTINGS_KEY = 'player_settings';
+const UNLOCKED_ENDINGS_KEY = 'unlocked_endings';
 
 let dbPromise: Promise<IDBDatabase | null> | null = null;
 
@@ -146,6 +147,19 @@ export const storageService = {
 
   async clearShiftSave(): Promise<boolean> {
     return idbDelete(STORE_SAVES, ACTIVE_SAVE_KEY);
+  },
+
+  async loadUnlockedEndings(): Promise<StoryEndingId[]> {
+    const stored = await idbGet<StoryEndingId[]>(STORE_META, UNLOCKED_ENDINGS_KEY);
+    return Array.isArray(stored) ? stored : [];
+  },
+
+  async saveUnlockedEnding(endingId: StoryEndingId): Promise<StoryEndingId[]> {
+    const current = await this.loadUnlockedEndings();
+    if (current.includes(endingId)) return current;
+    const next = [...current, endingId];
+    await idbPut(STORE_META, UNLOCKED_ENDINGS_KEY, next);
+    return next;
   },
 };
 

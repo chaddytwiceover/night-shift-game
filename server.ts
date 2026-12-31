@@ -52,6 +52,10 @@ interface RadioRequestBody {
   payrollAuditRead?: boolean;
   chillerLogRead?: boolean;
   vaultClipboardRead?: boolean;
+  copierSpoolRead?: boolean;
+  conferenceBinderRead?: boolean;
+  vanceNoteRead?: boolean;
+  kellermanSuspicion?: number;
   storyAct?: 1 | 2 | 3;
   patrolCount?: number;
   auxBreakerRestored?: boolean;
@@ -65,6 +69,7 @@ interface RadioRequestBody {
 }
 
 interface PaRequestBody {
+  kellermanSuspicion?: number;
   shiftClock?: string;
   zone?: string;
   storyAct?: 1 | 2 | 3;
@@ -313,6 +318,11 @@ async function startServer(): Promise<void> {
       ? 'Officer has read R. Vance handover memo'
       : 'Officer has not yet read the desk handover memo';
     const storyAct = body.storyAct === 3 ? 3 : body.storyAct === 2 ? 2 : 1;
+    const suspicion =
+      typeof body.kellermanSuspicion === 'number' && Number.isFinite(body.kellermanSuspicion)
+        ? Math.max(0, Math.min(100, Math.round(body.kellermanSuspicion)))
+        : 0;
+    const dispositionLabel = suspicion >= 70 ? 'HOSTILE' : suspicion >= 40 ? 'GUARDED' : 'ROUTINE';
     const patrolCount = typeof body.patrolCount === 'number' ? Math.max(0, Math.min(3, body.patrolCount)) : 0;
     const voicemailsHeard = Array.isArray(body.voicemailsHeard)
       ? body.voicemailsHeard.slice(0, 4).join(', ')
@@ -323,10 +333,14 @@ async function startServer(): Promise<void> {
     if (body.payrollAuditRead) extraEvidence.push('Suite 1402 Mercer Payroll Escrow Audit');
     if (body.chillerLogRead) extraEvidence.push('Wing 14-M Glycol Chiller Service Sheet');
     if (body.vaultClipboardRead) extraEvidence.push('Suite 1408 Hale Final Frozen Clipboard');
+    if (body.copierSpoolRead) extraEvidence.push('Suite 1402 Aborted MFP-4402 Escrow Printout');
+    if (body.conferenceBinderRead) extraEvidence.push('Suite 1404 Directive 02-19 Legal Redline Binder');
+    if (body.vanceNoteRead) extraEvidence.push('Restroom 14-R R. Vance Warning Note');
     if (voicemailsHeard) extraEvidence.push(`PBX Voicemails played: ${voicemailsHeard}`);
 
     const storyFlags = [
       `Story Act: ACT ${storyAct}`,
+      `Supervisor Suspicion Level: ${dispositionLabel} (${suspicion}/100)`,
       `Patrol Checkpoints: ${patrolCount}/3`,
       body.auxBreakerRestored ? 'Closet 14-U Aux Breaker: RESTORED' : '',
       body.chillerShutdown ? 'CRITICAL: 14-M Glycol Cryo-Chiller Master Valve SHUT DOWN (Suite 1408 thawing)' : '',
@@ -448,6 +462,11 @@ async function startServer(): Promise<void> {
       typeof body.shiftClock === 'string' ? body.shiftClock.slice(0, 24) : '12:00 AM';
     const zone = typeof body.zone === 'string' ? body.zone.slice(0, 48) : 'Security Office 14-A';
     const storyAct = body.storyAct === 3 ? 3 : body.storyAct === 2 ? 2 : 1;
+    const suspicion =
+      typeof body.kellermanSuspicion === 'number' && Number.isFinite(body.kellermanSuspicion)
+        ? Math.max(0, Math.min(100, Math.round(body.kellermanSuspicion)))
+        : 0;
+    const dispositionLabel = suspicion >= 70 ? 'HOSTILE' : suspicion >= 40 ? 'GUARDED' : 'ROUTINE';
     const corridorLit = body.lights?.corridorMain !== false;
     const ambientTempF =
       typeof body.ambientTempF === 'number' && Number.isFinite(body.ambientTempF)
@@ -455,6 +474,7 @@ async function startServer(): Promise<void> {
         : 68;
     const statusNotes = [
       `Story Act: ACT ${storyAct}`,
+      `Supervisor Suspicion Level: ${dispositionLabel} (${suspicion}/100)`,
       body.haleDossierRead ? 'File #407 containment cabinet accessed in Closet 14-U.' : '',
       body.chillerShutdown ? 'Suite 1408 glycol cryo-chiller offline; thermal recovery underway.' : '',
       body.evidenceUploaded ? 'External compliance transmission detected; Elevator Car 14-A override engaged.' : '',

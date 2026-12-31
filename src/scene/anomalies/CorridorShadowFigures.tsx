@@ -1116,7 +1116,7 @@ function ShiftingCorridorWatcher() {
         if (
           t >= fsm.nextSpawnAt &&
           cam.position.z < 5.5 &&
-          tryStartScare('watcher', useGameStore.getState().world.story.act)
+          tryStartScare('watcher', useGameStore.getState().world.story.act, useGameStore.getState().world.story.kellermanSuspicion)
         ) {
           fsm.lastDarkDipConsumed = hallwayAnomalySignal.lastDarkDipTime;
           const nextIdx = pickNextSpot(cam.position.x, fsm.spotIndex);
@@ -1473,7 +1473,7 @@ function FrostedGlassVestibuleFigure() {
         cam.position.x > 12.2 &&
         cam.position.z < 5.8 &&
         t > st.cooldownUntil &&
-        tryStartScare('vestibule', useGameStore.getState().world.story.act)
+        tryStartScare('vestibule', useGameStore.getState().world.story.act, useGameStore.getState().world.story.kellermanSuspicion)
       ) {
         st.phase = 'pacing';
         st.timer = 0;
@@ -1704,7 +1704,7 @@ function PassingWallShadowSweep() {
         camX > 2.2 &&
         camX < 15.8 &&
         state.camera.position.z < 1.1 &&
-        tryStartScare('sweep', useGameStore.getState().world.story.act)
+        tryStartScare('sweep', useGameStore.getState().world.story.act, useGameStore.getState().world.story.kellermanSuspicion)
       ) {
         sw.active = true;
         sw.progress = 0;

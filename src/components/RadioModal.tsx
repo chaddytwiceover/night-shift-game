@@ -12,6 +12,10 @@ import {
 import { hallwayAnomalySignal } from '../scene/anomalies/anomalySignal';
 import {
   CHILLER_LOG_MEMO,
+  CONFERENCE_BINDER_MEMO,
+  COPIER_SPOOL_MEMO,
+  formatShiftClock,
+  VANCE_RESTROOM_NOTE_MEMO,
   formatShiftClock,
   formatZoneLabel,
   HALE_DOSSIER_MEMO,
@@ -21,7 +25,11 @@ import {
   useGameStore,
   VAULT_CLIPBOARD_MEMO,
 } from '../state/useGameStore';
-import { getActLabel } from '../story/storyData';
+import {
+  formatDispositionLabel,
+  getActLabel,
+  getKellermanDisposition,
+} from '../story/storyData';
 import type { ZoneId } from '../types/game';
 
 interface RadioModalProps {
@@ -168,6 +176,10 @@ export function RadioModal({ onCloseReturnToPlay }: RadioModalProps) {
   const hasReadPayrollAudit = readMemos.includes(PAYROLL_AUDIT_MEMO.id);
   const hasReadChillerLog = readMemos.includes(CHILLER_LOG_MEMO.id);
   const hasReadVaultClipboard = readMemos.includes(VAULT_CLIPBOARD_MEMO.id);
+  const hasReadCopierSpool = readMemos.includes(COPIER_SPOOL_MEMO.id);
+  const hasReadConferenceBinder = readMemos.includes(CONFERENCE_BINDER_MEMO.id);
+  const hasReadVanceNote = readMemos.includes(VANCE_RESTROOM_NOTE_MEMO.id);
+  const disposition = getKellermanDisposition(story.kellermanSuspicion);
   const heard404 = story.heardVoicemails.includes('vm-404-containment');
   const heard406 = story.heardVoicemails.includes('vm-406-final');
   const feltSubZeroDrop = hallwayAnomalySignal.ambientTempF < 54;
@@ -230,6 +242,46 @@ export function RadioModal({ onCloseReturnToPlay }: RadioModalProps) {
         title: 'Question #407 Payroll Escrow',
         transmission:
           'D. Mercer’s audit in Suite 1402 shows you’ve been signing off 40 hours a week for Badge #407 for fourteen months.',
+      });
+    }
+
+    if (hasReadCopierSpool) {
+      reports.push({
+        id: 'evidence-copier-spool',
+        tag: 'Evidence',
+        title: 'Confront Aborted MFP-4402 Spool',
+        transmission:
+          'I pulled the half-printed escrow sheet out of Suite 1402’s copier—your terminal killed Mercer’s print job remotely.',
+      });
+    }
+
+    if (hasReadConferenceBinder) {
+      reports.push({
+        id: 'evidence-conference-binder',
+        tag: 'Evidence',
+        title: 'Challenge Q1 Charter Redline',
+        transmission:
+          'Sato and Alvarez’s binder in Conference 1404 admits you buried #407 in payroll escrow until Q1 charter renewal.',
+      });
+    }
+
+    if (hasReadVanceNote) {
+      reports.push({
+        id: 'evidence-vance-note',
+        tag: 'Alert',
+        title: 'Ask Why R. Vance Really Quit',
+        transmission:
+          'R. Vance left a note in Restrooms 14-R saying he heard Ext. 408 ring at 02:23 AM and saw Car 14-B open onto a dark shaft.',
+      });
+    }
+
+    if (story.uncalledElevatorActive && !story.endingReached) {
+      reports.push({
+        id: 'alert-uncalled-elevator',
+        tag: 'Alert',
+        title: 'Report Uncalled Car 14-B Chime',
+        transmission:
+          'Elevator Car 14-B just arrived on Floor 14 without anyone calling it—the cab lights are dead.',
       });
     }
 
@@ -321,6 +373,10 @@ export function RadioModal({ onCloseReturnToPlay }: RadioModalProps) {
     hasReadPayrollAudit,
     hasReadReceptionLog,
     hasReadVaultClipboard,
+    hasReadCopierSpool,
+    hasReadConferenceBinder,
+    hasReadVanceNote,
+    story.uncalledElevatorActive,
     heard404,
     heard406,
     recentAnomaly,
@@ -396,7 +452,19 @@ export function RadioModal({ onCloseReturnToPlay }: RadioModalProps) {
                 Dispatch Radio · Channel 04
               </h2>
               <p className="truncate font-mono text-[11px] text-[#9AA3AD] tabular-nums sm:text-xs">
-                Supervisor H. Kellerman · {getActLabel(story.act)} · {formatShiftClock(shiftMinutes)}
+                Supervisor H. Kellerman · {getActLabel(story.act)} · {formatShiftClock(shiftMinutes)}{' '}
+                ·{' '}
+                <span
+                  className={
+                    disposition === 'hostile'
+                      ? 'text-[#F09A86]'
+                      : disposition === 'guarded'
+                        ? 'text-[#E9BE73]'
+                        : 'text-[#8CD9AA]'
+                  }
+                >
+                  {formatDispositionLabel(disposition)}
+                </span>
               </p>
             </div>
           </div>
