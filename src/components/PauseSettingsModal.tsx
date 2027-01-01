@@ -11,7 +11,6 @@ export function PauseSettingsModal({ onResumePlay }: PauseSettingsModalProps) {
   const saveCurrentShift = useGameStore((s) => s.saveCurrentShift);
   const resetPlayerPosition = useGameStore((s) => s.resetPlayerPosition);
   const setMode = useGameStore((s) => s.setMode);
-  const openCharacterSheet = useGameStore((s) => s.openCharacterSheet);
 
   const handleResume = () => {
     setMode('playing');
@@ -167,24 +166,14 @@ export function PauseSettingsModal({ onResumePlay }: PauseSettingsModalProps) {
               />
               <span>Invert Look Y</span>
             </label>
-
-            <label className="flex min-h-[44px] cursor-pointer items-center gap-3 text-xs text-[#CFD5DC]">
-              <input
-                type="checkbox"
-                checked={settings.showPerfHud}
-                onChange={(e) => updateSettings({ showPerfHud: e.target.checked })}
-                className="h-5 w-5 accent-[#D99B38]"
-              />
-              <span>Performance HUD (P)</span>
-            </label>
           </div>
 
-          {/* Radio Voice Synthesis Mode */}
+          {/* Radio Voice Mode */}
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-4">
             <div>
-              <p className="text-xs font-medium text-[#CFD5DC]">Dispatch Radio Voice Engine</p>
+              <p className="text-xs font-medium text-[#CFD5DC]">Dispatch Radio Audio</p>
               <p className="mt-0.5 text-[11px] text-[#8F99A3]">
-                Switch between expressive Voice Design and faster low-latency replies
+                Switch between expressive radio playback and faster replies
               </p>
             </div>
             <div className="inline-flex border border-white/12 bg-[#161B21] p-0.5">
@@ -233,13 +222,6 @@ export function PauseSettingsModal({ onResumePlay }: PauseSettingsModalProps) {
               className="min-h-[44px] border border-white/15 bg-[#191F26] px-4 py-2 text-xs font-medium text-[#CFD5DC] transition-colors hover:border-white/30 hover:text-white"
             >
               Reset Position
-            </button>
-            <button
-              type="button"
-              onClick={() => openCharacterSheet('paused')}
-              className="min-h-[44px] border border-[#89B4D4]/30 bg-[#141D25] px-3.5 py-2 text-xs font-medium text-[#CFE0EF] transition-colors hover:border-[#89B4D4]/60 hover:text-white"
-            >
-              Marcus #407 Sheet
             </button>
             <button
               type="button"

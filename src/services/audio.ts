@@ -1811,6 +1811,83 @@ class ProceduralAudioEngine {
     rattleGain.connect(outNode);
     rattle.start(now, Math.random() * 1.2, 0.9);
   }
+
+  /**
+   * Restrained, grounded cinema bed swell for in-engine cutscenes (shift intro,
+   * Suite 1408 unseal, and ending sequences). Keeps NIGHT SHIFT's quiet fluorescent
+   * dread rather than loud jump-scare stingers.
+   */
+  public playCutsceneTone(kind: 'intro' | 'vault' | 'ending'): void {
+    if (!this.ctx || !this.masterGain) return;
+    if (this.ctx.state !== 'running') return;
+    const now = this.ctx.currentTime;
+
+    const duration = kind === 'vault' ? 4.8 : kind === 'ending' ? 5.2 : 4.2;
+    const baseFreq = kind === 'vault' ? 46 : kind === 'ending' ? 52 : 58;
+    const peakGain = kind === 'vault' ? 0.12 : 0.085;
+
+    // Warm/cold low sub-drone swell
+    const subOsc = this.ctx.createOscillator();
+    subOsc.type = 'sine';
+    subOsc.frequency.setValueAtTime(baseFreq, now);
+    subOsc.frequency.exponentialRampToValueAtTime(
+      kind === 'vault' ? 38 : baseFreq * 0.94,
+      now + duration,
+    );
+
+    const subGain = this.ctx.createGain();
+    subGain.gain.setValueAtTime(0.0008, now);
+    subGain.gain.linearRampToValueAtTime(peakGain, now + 1.15);
+    subGain.gain.exponentialRampToValueAtTime(0.0008, now + duration);
+
+    subOsc.connect(subGain);
+    subGain.connect(this.masterGain);
+    subOsc.start(now);
+    subOsc.stop(now + duration + 0.05);
+
+    // Subtle fifth/minor-second tension harmonic (fluorescent ballast overtone)
+    const harmOsc = this.ctx.createOscillator();
+    harmOsc.type = 'triangle';
+    const harmFreq = kind === 'vault' ? 116.5 : kind === 'ending' ? 130.8 : 146.8;
+    harmOsc.frequency.setValueAtTime(harmFreq, now);
+    harmOsc.frequency.linearRampToValueAtTime(harmFreq * 0.985, now + duration);
+
+    const harmLp = this.ctx.createBiquadFilter();
+    harmLp.type = 'lowpass';
+    harmLp.frequency.value = kind === 'vault' ? 280 : 340;
+
+    const harmGain = this.ctx.createGain();
+    harmGain.gain.setValueAtTime(0.0005, now);
+    harmGain.gain.linearRampToValueAtTime(peakGain * 0.32, now + 1.4);
+    harmGain.gain.exponentialRampToValueAtTime(0.0005, now + duration);
+
+    harmOsc.connect(harmLp);
+    harmLp.connect(harmGain);
+    harmGain.connect(this.masterGain);
+    harmOsc.start(now);
+    harmOsc.stop(now + duration + 0.05);
+
+    // For Vault 1408 unseal, add a brief cold pressurized air hiss
+    if (kind === 'vault' && this.noiseBuffer) {
+      const hiss = this.ctx.createBufferSource();
+      hiss.buffer = this.noiseBuffer;
+      const hissBp = this.ctx.createBiquadFilter();
+      hissBp.type = 'bandpass';
+      hissBp.frequency.setValueAtTime(1650, now);
+      hissBp.frequency.exponentialRampToValueAtTime(620, now + 2.4);
+      hissBp.Q.value = 1.8;
+
+      const hissGain = this.ctx.createGain();
+      hissGain.gain.setValueAtTime(0.0008, now);
+      hissGain.gain.linearRampToValueAtTime(0.075, now + 0.25);
+      hissGain.gain.exponentialRampToValueAtTime(0.0006, now + 2.6);
+
+      hiss.connect(hissBp);
+      hissBp.connect(hissGain);
+      hissGain.connect(this.masterGain);
+      hiss.start(now, 0.1, 2.7);
+    }
+  }
 }
 
 export const audioEngine = new ProceduralAudioEngine();

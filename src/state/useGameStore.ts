@@ -27,6 +27,7 @@ import type {
   ActiveSubtitle,
   ClockBeatId,
   ClueId,
+  CutsceneId,
   LoggedAnomalyRecord,
   StoryEndingId,
   GameMode,
@@ -110,6 +111,7 @@ function cloneDefaultStory(): StoryProgressState {
     loggedAnomalies: [],
     triggeredClockBeats: [],
     triggeredObstacleShifts: [],
+    seenCutscenes: [],
     timeline: DEFAULT_STORY_PROGRESS.timeline.map((entry) => ({ ...entry })),
   };
 }
@@ -235,6 +237,8 @@ const caps = detectWebGLCapabilities();
 interface GameStore {
   initialized: boolean;
   mode: GameMode;
+  activeCutscene: CutsceneId | null;
+  cutsceneReturnMode: 'playing' | 'ending';
   characterSheetReturnMode: 'title' | 'paused';
   pointerLocked: boolean;
   hasSavedShift: boolean;
@@ -260,6 +264,8 @@ interface GameStore {
 
   hydrateFromStorage: () => Promise<void>;
   setMode: (mode: GameMode) => void;
+  playCutscene: (id: CutsceneId, returnMode?: 'playing' | 'ending') => void;
+  finishCutscene: () => void;
   openCharacterSheet: (from: 'title' | 'paused') => void;
   closeCharacterSheet: () => void;
   setPointerLocked: (locked: boolean) => void;
@@ -601,6 +607,8 @@ async function consumeVoiceNdjsonStream(
 export const useGameStore = create<GameStore>((set, get) => ({
   initialized: false,
   mode: 'title',
+  activeCutscene: null,
+  cutsceneReturnMode: 'playing',
   characterSheetReturnMode: 'title',
   pointerLocked: false,
   hasSavedShift: false,
@@ -676,8 +684,61 @@ export const useGameStore = create<GameStore>((set, get) => ({
     }
     const { world } = get();
     const lightsActive = world.lights.officeOverhead || world.lights.corridorMain;
-    audioEngine.setAmbientActive(mode === 'playing', lightsActive);
-    set({ mode });
+    audioEngine.setAmbientActive(mode === 'playing' || mode === 'cutscene', lightsActive);
+    set(mode === 'cutscene' ? { mode } : { mode, activeCutscene: null });
+  },
+
+  playCutscene: (id, returnMode = 'playing') => {
+    resetTouchInput();
+    if (document.pointerLockElement) {
+      document.exitPointerLock();
+    }
+    const { world, settings } = get();
+    audioEngine.unlockAndStart(settings.masterVolume);
+    const lightsActive = world.lights.officeOverhead || world.lights.corridorMain;
+    audioEngine.setAmbientActive(true, lightsActive);
+    audioEngine.playCutsceneTone(
+      id === 'shift-intro' ? 'intro' : id === 'vault-1408-unseal' ? 'vault' : 'ending',
+    );
+    set((s) => ({
+      mode: 'cutscene',
+      activeCutscene: id,
+      cutsceneReturnMode: returnMode,
+      pointerLocked: false,
+      activePrompt: null,
+      world: {
+        ...s.world,
+        story: {
+          ...s.world.story,
+          seenCutscenes: s.world.story.seenCutscenes.includes(id)
+            ? s.world.story.seenCutscenes
+            : [...s.world.story.seenCutscenes, id],
+        },
+      },
+    }));
+  },
+
+  finishCutscene: () => {
+    const state = get();
+    if (state.mode !== 'cutscene') return;
+    const finishedId = state.activeCutscene;
+    const returnMode = state.cutsceneReturnMode;
+    const lightsActive = state.world.lights.officeOverhead || state.world.lights.corridorMain;
+    audioEngine.setAmbientActive(returnMode === 'playing', lightsActive);
+    set({
+      mode: returnMode,
+      activeCutscene: null,
+      activePrompt: null,
+    });
+    if (finishedId === 'shift-intro' && returnMode === 'playing') {
+      get().setStatusBanner(
+        'Shift Started · Inspect the Handover Memo on Desk 14-A or press R for Channel 04',
+      );
+    } else if (finishedId === 'vault-1408-unseal' && returnMode === 'playing') {
+      get().setStatusBanner(
+        'Suite 1408 Sub-Zero Vault Unsealed — Inspect the clipboard & Extension 406 inside',
+      );
+    }
   },
 
   openCharacterSheet: (from) => {
@@ -712,14 +773,24 @@ export const useGameStore = create<GameStore>((set, get) => ({
     resetScareDirector();
     audioEngine.unlockAndStart(settings.masterVolume);
     audioEngine.setAmbientActive(true, true);
+    audioEngine.playCutsceneTone('intro');
+    if (document.pointerLockElement) {
+      document.exitPointerLock();
+    }
 
     livePlayerTelemetry.shiftMinutes = 0;
     livePlayerTelemetry.position = [...SPAWN_POSITION];
     livePlayerTelemetry.yaw = SPAWN_YAW;
     livePlayerTelemetry.pitch = SPAWN_PITCH;
 
+    const freshStory = cloneDefaultStory();
+    freshStory.seenCutscenes = ['shift-intro'];
+
     set({
-      mode: 'playing',
+      mode: 'cutscene',
+      activeCutscene: 'shift-intro',
+      cutsceneReturnMode: 'playing',
+      pointerLocked: false,
       shiftMinutes: 0,
       activeMemo: null,
       activePrompt: null,
@@ -743,7 +814,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
         lights: { ...DEFAULT_WORLD.lights },
         doors: { ...DEFAULT_WORLD.doors },
         readMemos: [],
-        story: cloneDefaultStory(),
+        story: freshStory,
       },
       teleportRequest: {
         position: [...SPAWN_POSITION],
@@ -786,6 +857,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
       loggedAnomalies: (snapshot.world.story?.loggedAnomalies ?? []).map((a) => ({ ...a })),
       triggeredClockBeats: [...(snapshot.world.story?.triggeredClockBeats ?? [])],
       triggeredObstacleShifts: [...(snapshot.world.story?.triggeredObstacleShifts ?? [])],
+      seenCutscenes: [...(snapshot.world.story?.seenCutscenes ?? [])],
       kellermanSuspicion:
         typeof snapshot.world.story?.kellermanSuspicion === 'number'
           ? snapshot.world.story.kellermanSuspicion
@@ -801,6 +873,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
 
     set({
       mode: 'playing',
+      activeCutscene: null,
       shiftMinutes: restoredShiftMinutes,
       activeMemo: null,
       activePrompt: null,
@@ -860,6 +933,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
           loggedAnomalies: world.story.loggedAnomalies.map((a) => ({ ...a })),
           triggeredClockBeats: [...world.story.triggeredClockBeats],
           triggeredObstacleShifts: [...world.story.triggeredObstacleShifts],
+          seenCutscenes: [...world.story.seenCutscenes],
           timeline: world.story.timeline.map((e) => ({ ...e })),
         },
       },
@@ -991,6 +1065,14 @@ export const useGameStore = create<GameStore>((set, get) => ({
         },
       },
     }));
+
+    if (
+      doorKey === 'vault1408DoorOpen' &&
+      nextOpen &&
+      !state.world.story.seenCutscenes.includes('vault-1408-unseal')
+    ) {
+      get().playCutscene('vault-1408-unseal', 'playing');
+    }
   },
 
   toggleSecurityDoor: () => {
@@ -1165,6 +1247,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
     clearVoicemailTimers();
     audioEngine.playElevatorChime();
     audioEngine.playShadowDreadSting(0.75, 0);
+    audioEngine.playCutsceneTone('ending');
     if (document.pointerLockElement) {
       document.exitPointerLock();
     }
@@ -1180,7 +1263,9 @@ export const useGameStore = create<GameStore>((set, get) => ({
     });
 
     set((s) => ({
-      mode: 'ending',
+      mode: 'cutscene',
+      activeCutscene: 'ending-permanent',
+      cutsceneReturnMode: 'ending',
       pointerLocked: false,
       activePrompt: null,
       activeSubtitle: null,
@@ -1189,6 +1274,9 @@ export const useGameStore = create<GameStore>((set, get) => ({
         story: {
           ...s.world.story,
           endingReached: 'permanent-night-staff',
+          seenCutscenes: s.world.story.seenCutscenes.includes('ending-permanent')
+            ? s.world.story.seenCutscenes
+            : [...s.world.story.seenCutscenes, 'ending-permanent'],
           timeline: appendTimeline(s.world.story, timelineEntry, clockText, 3),
         },
       },
@@ -1505,6 +1593,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
 
     clearVoicemailTimers();
     audioEngine.playElevatorChime();
+    audioEngine.playCutsceneTone('ending');
     if (document.pointerLockElement) {
       document.exitPointerLock();
     }
@@ -1513,7 +1602,9 @@ export const useGameStore = create<GameStore>((set, get) => ({
       set({ unlockedEndings });
     });
     set((s) => ({
-      mode: 'ending',
+      mode: 'cutscene',
+      activeCutscene: 'ending-expose',
+      cutsceneReturnMode: 'ending',
       pointerLocked: false,
       activePrompt: null,
       activeSubtitle: null,
@@ -1522,6 +1613,9 @@ export const useGameStore = create<GameStore>((set, get) => ({
         story: {
           ...s.world.story,
           endingReached: 'expose-coverup',
+          seenCutscenes: s.world.story.seenCutscenes.includes('ending-expose')
+            ? s.world.story.seenCutscenes
+            : [...s.world.story.seenCutscenes, 'ending-expose'],
           timeline: appendTimeline(
             s.world.story,
             'Departed Floor 14 aboard Elevator Car 14-A as Marcus Hale (#407) was finally signed out.',
@@ -1591,6 +1685,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
 
     clearVoicemailTimers();
     audioEngine.playActTransition(3);
+    audioEngine.playCutsceneTone('ending');
     if (document.pointerLockElement) {
       document.exitPointerLock();
     }
@@ -1599,7 +1694,9 @@ export const useGameStore = create<GameStore>((set, get) => ({
       set({ unlockedEndings });
     });
     set((s) => ({
-      mode: 'ending',
+      mode: 'cutscene',
+      activeCutscene: 'ending-obey',
+      cutsceneReturnMode: 'ending',
       pointerLocked: false,
       activePrompt: null,
       activeSubtitle: null,
@@ -1612,6 +1709,9 @@ export const useGameStore = create<GameStore>((set, get) => ({
         story: {
           ...s.world.story,
           endingReached: 'obey-kellerman',
+          seenCutscenes: s.world.story.seenCutscenes.includes('ending-obey')
+            ? s.world.story.seenCutscenes
+            : [...s.world.story.seenCutscenes, 'ending-obey'],
           timeline: appendTimeline(
             s.world.story,
             'Confirmed Directive 02-19 compliance at Security Office 14-A. Accepted permanent overnight post.',

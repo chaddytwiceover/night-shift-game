@@ -338,6 +338,16 @@ export function FirstPersonController({ isSoftwareGl }: FirstPersonControllerPro
       return;
     }
 
+    // Yield exclusive camera ownership to CutsceneDirector during in-engine cutscenes
+    if (store.mode === 'cutscene') {
+      if (spotLightRef.current) {
+        spotLightRef.current.intensity = 0;
+      }
+      touchInput.lookDeltaX = 0;
+      touchInput.lookDeltaY = 0;
+      return;
+    }
+
     const body = bodyRef.current;
     if (!body) return;
 

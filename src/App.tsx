@@ -4,6 +4,7 @@ import { Canvas, useFrame } from '@react-three/fiber';
 import { Physics } from '@react-three/rapier';
 import { BootLoadingScreen, useAssetLoadingTracker } from './components/BootLoadingScreen';
 import { CharacterDesignSheet } from './components/CharacterDesignSheet';
+import { CutsceneOverlay } from './components/CutsceneOverlay';
 import { EndingOverlay } from './components/EndingOverlay';
 import { GameHud } from './components/GameHud';
 import { MemoModal } from './components/MemoModal';
@@ -15,6 +16,7 @@ import { ShiftLogModal } from './components/ShiftLogModal';
 import { TitleOverlay } from './components/TitleOverlay';
 import { TouchControls } from './components/TouchControls';
 import { WebGLErrorBoundary } from './components/WebGLErrorBoundary';
+import { CutsceneDirector } from './scene/CutsceneDirector';
 import { EnvironmentSetup } from './scene/EnvironmentSetup';
 import { FirstPersonController } from './scene/FirstPersonController';
 import { SecuritySliceEnvironment } from './scene/SecuritySliceEnvironment';
@@ -104,9 +106,11 @@ export default function App() {
   }, []);
 
   const handleEnterShiftFromTitle = useCallback(() => {
-    // Brief dark shutter pulse so camera handoff from title framing to first-person feels cinematic
+    // Brief dark shutter pulse so camera handoff from title framing feels cinematic
     setEnteringShift(true);
-    requestPointerLock();
+    if (useGameStore.getState().mode === 'playing') {
+      requestPointerLock();
+    }
     window.setTimeout(() => {
       setEnteringShift(false);
     }, 360);
@@ -183,6 +187,7 @@ export default function App() {
           >
             <EnvironmentSetup />
             <Suspense fallback={null}>
+              <CutsceneDirector />
               <Physics gravity={[0, -18, 0]} timeStep="vary" paused={mode !== 'playing'}>
                 <FirstPersonController isSoftwareGl={caps.isSoftwareGl} />
                 <SecuritySliceEnvironment isSoftwareGl={caps.isSoftwareGl} />
@@ -203,6 +208,7 @@ export default function App() {
             onEnterPlay={handleEnterShiftFromTitle}
           />
         )}
+        {mode === 'cutscene' && <CutsceneOverlay onReturnToPlay={requestPointerLock} />}
         {mode === 'paused' && <PauseSettingsModal onResumePlay={requestPointerLock} />}
         {mode === 'inspecting' && <MemoModal onCloseReturnToPlay={requestPointerLock} />}
         {mode === 'radio' && <RadioModal onCloseReturnToPlay={requestPointerLock} />}

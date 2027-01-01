@@ -109,8 +109,8 @@ export function BootLoadingScreen({ bootState, onFadeComplete }: BootLoadingScre
           <div className="mt-2.5 flex items-center justify-between font-mono text-[10px] tracking-wider text-[#6E7882] uppercase">
             <span>
               {bootState.itemsTotal > 0
-                ? `3D ASSETS ${Math.min(bootState.itemsLoaded, bootState.itemsTotal)}/${bootState.itemsTotal}`
-                : 'INITIALIZING ENGINE'}
+                ? `FLOOR 14 SYSTEMS ${Math.min(bootState.itemsLoaded, bootState.itemsTotal)}/${bootState.itemsTotal}`
+                : 'ESTABLISHING SHIFT LINK'}
             </span>
             <span>{bootState.sceneReady ? 'READY' : 'LOADING'}</span>
           </div>
@@ -124,7 +124,7 @@ export function BootLoadingScreen({ bootState, onFadeComplete }: BootLoadingScre
           <span>Headphones Recommended for Spatial Audio</span>
         </div>
         <span className="text-[9px] tracking-[0.18em] text-[#5F6973]">
-          WebGL2 · Real-Time 3D Environment · Auto-Save Enabled
+          Meridian Actuarial &amp; Records · Floor 14 · Auto-Save Enabled
         </span>
       </div>
     </div>

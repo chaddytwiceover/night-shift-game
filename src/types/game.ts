@@ -82,6 +82,13 @@ export type ObstacleShiftId =
   | 'act3-central-corridor-barricade'
   | 'act3-elevator-arch-cart';
 
+export type CutsceneId =
+  | 'shift-intro'
+  | 'vault-1408-unseal'
+  | 'ending-expose'
+  | 'ending-obey'
+  | 'ending-permanent';
+
 export interface LoggedAnomalyRecord {
   id: string;
   title: string;
@@ -134,6 +141,8 @@ export interface StoryProgressState {
   triggeredClockBeats: ClockBeatId[];
   /** Off-screen Act II/III structural obstacle shifts already triggered this shift */
   triggeredObstacleShifts: ObstacleShiftId[];
+  /** In-engine cutscenes already played during this shift */
+  seenCutscenes: CutsceneId[];
   /** True when Elevator Car 14-B has arrived uncalled in Act III for Ending C */
   uncalledElevatorActive: boolean;
   timeline: StoryTimelineEntry[];
@@ -206,6 +215,7 @@ export interface PerfMetrics {
 
 export type GameMode =
   | 'title'
+  | 'cutscene'
   | 'playing'
   | 'paused'
   | 'inspecting'
